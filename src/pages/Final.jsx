@@ -16,7 +16,7 @@ export default function Final() {
         <br />
         {FINAL_DESTINATION.hint}
       </Note>
-      <DelayedButton to="/hub" variant="ghost">Back to case file</DelayedButton>
+      <DelayedButton i={3} to="/hub" variant="ghost">Back to case file</DelayedButton>
     </Screen>
   )
 }

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { CheckCircle, Fingerprint, Lock, MagnifyingGlass, MapPin } from '@phosphor-icons/react'
 import { Button, Stopwatch } from '../components/ui.jsx'
 import { useGame } from '../game/GameContext.jsx'
-import { CHECKPOINTS } from '../config/checkpoints.js'
+import { CHECKPOINTS, FINAL_DESTINATION } from '../config/checkpoints.js'
 
 const STATUS = {
   locked: { label: 'Locked', Icon: Lock, tone: 'border-ink-700 text-fog' },
@@ -11,8 +11,36 @@ const STATUS = {
   completed: { label: 'Solved', Icon: CheckCircle, tone: 'border-bone/40 text-bone' },
 }
 
+// Julian's is the last row of the case file, but it is a destination, not a scanned checkpoint.
+const FINAL_STATUS = { ready_for_reveal: 'available', finished: 'completed' }
+
+function FinalRow({ status, n }) {
+  const { label, Icon, tone } = STATUS[status]
+  return (
+    <li className="rise grid grid-cols-[2.5rem_1fr] gap-4" style={{ '--i': n - 1 }}>
+      <span className={`grid size-10 place-items-center rounded-md border ${tone}`}>
+        <Icon size={22} weight={status === 'completed' ? 'fill' : 'bold'} aria-hidden="true" />
+      </span>
+      <div>
+        <p className="font-mono text-sm text-fog">Checkpoint {n}: {label}</p>
+        {status === 'locked' ? (
+          <span role="img" aria-label="Location redacted" className="mt-2 block h-6 w-44 rounded-md bg-ink-700" />
+        ) : (
+          <>
+            <h2 className="mt-1 text-xl font-semibold">{FINAL_DESTINATION.name}</h2>
+            <p className="text-fog">{FINAL_DESTINATION.hint}</p>
+            <Button to="/final" className="mt-4">Go to the final destination</Button>
+          </>
+        )}
+      </div>
+    </li>
+  )
+}
+
 export default function Hub() {
   const { state, resetSession } = useGame()
+  const finalStatus = FINAL_STATUS[state.gameStatus] ?? 'locked'
+  const total = CHECKPOINTS.length + 1
   return (
     <main className="mx-auto min-h-dvh w-full max-w-md px-4 pb-10">
       <header className="sticky top-0 flex items-center justify-between bg-ink-950/90 py-4 backdrop-blur">
@@ -26,17 +54,16 @@ export default function Hub() {
           const { status } = state.checkpoints[c.id]
           const { label, Icon, tone } = STATUS[status]
           const named = status === 'in_progress' || status === 'completed' // name stays hidden until the tag is scanned
-          const last = idx === CHECKPOINTS.length - 1
           return (
             <li key={c.id} className="rise grid grid-cols-[2.5rem_1fr] gap-4" style={{ '--i': idx }}>
               <div className="flex flex-col items-center">
                 <span className={`grid size-10 place-items-center rounded-md border ${tone}`}>
                   <Icon size={22} weight={status === 'completed' ? 'fill' : 'bold'} aria-hidden="true" />
                 </span>
-                {!last && <span className="mt-2 w-px flex-1 bg-ink-700" />}
+                <span className="mt-2 w-px flex-1 bg-ink-700" />
               </div>
-              <div className={last ? '' : 'pb-8'}>
-                <p className="font-mono text-sm text-fog">Stop {c.id} of {CHECKPOINTS.length}: {label}</p>
+              <div className="pb-8">
+                <p className="font-mono text-sm text-fog">Checkpoint {c.id}: {label}</p>
                 {named ? (
                   <h2 className="mt-1 text-xl font-semibold">{c.name}</h2>
                 ) : (
@@ -63,9 +90,8 @@ export default function Hub() {
             </li>
           )
         })}
+        <FinalRow status={finalStatus} n={total} />
       </ol>
-
-      {state.gameStatus === 'ready_for_reveal' && <Button to="/final" className="mt-8">Go to the final destination</Button>}
 
       {import.meta.env.DEV && (
         <div className="mt-10 flex flex-col gap-3 border-t border-ink-700 pt-4 font-mono text-xs text-fog">
