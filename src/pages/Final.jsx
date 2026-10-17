@@ -1,5 +1,6 @@
 import { Navigate } from 'react-router-dom'
-import { Button, Mascot, Screen } from '../components/ui.jsx'
+import { MapPin } from '@phosphor-icons/react'
+import { DelayedButton, Mascot, Note, Screen } from '../components/ui.jsx'
 import { useGame } from '../game/GameContext.jsx'
 import { FINAL_DESTINATION } from '../config/checkpoints.js'
 
@@ -8,12 +9,14 @@ export default function Final() {
   const { state } = useGame()
   if (!['ready_for_reveal', 'finished'].includes(state.gameStatus)) return <Navigate to="/hub" replace />
   return (
-    <Screen title="Case closed (almost)">
-      <Mascot>
-        Investigation complete! Your mysterious Big is waiting at {FINAL_DESTINATION.name} ({FINAL_DESTINATION.hint}).
-        No spoilers from me.
-      </Mascot>
-      <Button to="/hub" variant="ghost">Back to case file</Button>
+    <Screen title="The trail ends here">
+      <Mascot i={1}>Investigation complete. Your mysterious Big is waiting for you. No spoilers from me.</Mascot>
+      <Note icon={MapPin} title="Final destination" i={2}>
+        <span className="text-2xl font-bold">{FINAL_DESTINATION.name}</span>
+        <br />
+        {FINAL_DESTINATION.hint}
+      </Note>
+      <DelayedButton to="/hub" variant="ghost">Back to case file</DelayedButton>
     </Screen>
   )
 }

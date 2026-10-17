@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
-import { Button, Mascot, Screen } from '../components/ui.jsx'
+import { Fingerprint, MapPin } from '@phosphor-icons/react'
+import { Button, DelayedButton, Mascot, Note, Screen } from '../components/ui.jsx'
 import { useGame } from '../game/GameContext.jsx'
 import { CHECKPOINTS } from '../config/checkpoints.js'
 
@@ -8,6 +10,7 @@ export default function Checkpoint() {
   const { state, complete } = useGame()
   const cp = CHECKPOINTS.find((c) => c.id === id)
   const status = state.checkpoints[id]?.status
+  const [showNext, setShowNext] = useState(false) // clue first, then the next location's riddle
 
   // Unknown, locked, or merely "available" (not yet scanned) checkpoints can't be opened by URL.
   if (!cp || !['in_progress', 'completed'].includes(status)) return <Navigate to="/hub" replace />
@@ -15,25 +18,30 @@ export default function Checkpoint() {
   const next = CHECKPOINTS.find((c) => c.id === id + 1)
 
   if (status === 'completed') {
+    const exit = state.gameStatus === 'ready_for_reveal' ? '/final' : '/hub'
+    // Step 1: the clue about the Big (skipped where a stop has none). Step 2: the next riddle.
+    if (cp.clue && !showNext) {
+      return (
+        <Screen title={cp.name}>
+          <Mascot i={1}>Case progress: solved. Don't let it go to your head.</Mascot>
+          <Note icon={Fingerprint} title="Clue recovered" i={2}>{cp.clue}</Note>
+          <DelayedButton key="next" onClick={() => setShowNext(true)}>Next</DelayedButton>
+        </Screen>
+      )
+    }
     return (
-      <Screen title={`${cp.name}: solved`}>
-        {cp.clue && <Mascot>Clue unlocked: {cp.clue}</Mascot>}
-        {next && (
-          <section className="rounded-2xl border border-brass/50 p-4">
-            <h2 className="font-bold text-brass">Next lead</h2>
-            <p className="mt-2 italic">“{next.riddle}”</p>
-          </section>
-        )}
-        <Button to={state.gameStatus === 'ready_for_reveal' ? '/final' : '/hub'}>Back to case file</Button>
+      <Screen title={next ? 'Next lead' : cp.name}>
+        {next && <Note icon={MapPin} title="Where to next" i={1}>“{next.riddle}”</Note>}
+        <DelayedButton key="exit" to={exit}>{next ? 'Back to case file' : 'Continue'}</DelayedButton>
       </Screen>
     )
   }
 
   return (
     <Screen title={cp.name}>
-      <Mascot>Tag verified. The challenge for this stop is coming soon.</Mascot>
+      <Mascot i={1}>Tag verified. Your challenge for this stop is being prepared.</Mascot>
       {/* Phase 2 replaces this block with the real mini-game. */}
-      {import.meta.env.DEV && <Button onClick={() => complete(id)}>DEV: mark challenge complete</Button>}
+      {import.meta.env.DEV && <Button variant="ghost" onClick={() => complete(id)}>DEV: mark challenge complete</Button>}
     </Screen>
   )
 }

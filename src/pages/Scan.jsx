@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
-import { Button, Mascot, Screen } from '../components/ui.jsx'
+import { DelayedButton, Mascot, Screen } from '../components/ui.jsx'
 import { useGame } from '../game/GameContext.jsx'
 
 const ERRORS = {
-  invalid_token: "Hmm, that tag doesn't match anything in my case file. Is it one of ours?",
-  wrong_checkpoint: "Nice try, detective. That's a stop for later — you can't skip ahead.",
+  invalid_token: "That tag isn't in my case file. Are you sure it's one of ours?",
+  wrong_checkpoint: "Nice try, detective. That stop comes later, so no skipping ahead.",
 }
 
 // Entry point for NFC/QR URLs: /scan/:token. Scanning is idempotent, so a StrictMode double-run is harmless.
@@ -20,8 +20,8 @@ export default function Scan() {
   if (result.ok) return <Navigate to={`/checkpoint/${result.checkpointId}`} replace />
   return (
     <Screen title="Scan failed">
-      <Mascot>{ERRORS[result.reason]}</Mascot>
-      <Button to="/hub">Back to case file</Button>
+      <Mascot i={1}>{ERRORS[result.reason]}</Mascot>
+      <DelayedButton to="/hub">Back to case file</DelayedButton>
     </Screen>
   )
 }

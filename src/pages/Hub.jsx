@@ -1,51 +1,79 @@
 import { Link } from 'react-router-dom'
-import { Button, Screen, Stopwatch } from '../components/ui.jsx'
+import { CheckCircle, Fingerprint, Lock, MagnifyingGlass, MapPin } from '@phosphor-icons/react'
+import { Button, Stopwatch } from '../components/ui.jsx'
 import { useGame } from '../game/GameContext.jsx'
 import { CHECKPOINTS } from '../config/checkpoints.js'
 
-const LABEL = { locked: '🔒 Locked', available: '📍 Next stop', in_progress: '🔎 In progress', completed: '✅ Solved' }
+const STATUS = {
+  locked: { label: 'Locked', Icon: Lock, tone: 'border-ink-700 text-fog' },
+  available: { label: 'Next stop', Icon: MapPin, tone: 'border-blood bg-blood/15 text-blood-text' },
+  in_progress: { label: 'In progress', Icon: MagnifyingGlass, tone: 'border-blood bg-blood/15 text-blood-text' },
+  completed: { label: 'Solved', Icon: CheckCircle, tone: 'border-bone/40 text-bone' },
+}
 
 export default function Hub() {
   const { state, resetSession } = useGame()
   return (
-    <Screen title="Case file">
-      <div className="flex items-center justify-between text-sm">
-        <span>Detective {state.name}</span>
+    <main className="mx-auto min-h-dvh w-full max-w-md px-4 pb-10">
+      <header className="sticky top-0 flex items-center justify-between bg-ink-950/90 py-4 backdrop-blur">
+        <h1 className="text-2xl font-bold tracking-tight">Case file</h1>
         <Stopwatch startedAt={state.startedAt} />
-      </div>
+      </header>
+      <p className="text-fog">Detective {state.name}</p>
 
-      <ol className="flex flex-col gap-3">
-        {CHECKPOINTS.map((c) => {
+      <ol className="mt-6">
+        {CHECKPOINTS.map((c, idx) => {
           const { status } = state.checkpoints[c.id]
-          const open = status !== 'locked'
+          const { label, Icon, tone } = STATUS[status]
+          const named = status === 'in_progress' || status === 'completed' // name stays hidden until the tag is scanned
+          const last = idx === CHECKPOINTS.length - 1
           return (
-            <li key={c.id} className={`rounded-2xl border p-4 ${open ? 'border-brass/60' : 'border-paper/15 opacity-60'}`}>
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-bold">{open ? c.name : `Stop ${c.id}: ???`}</h2>
-                <span className="text-sm">{LABEL[status]}</span>
+            <li key={c.id} className="rise grid grid-cols-[2.5rem_1fr] gap-4" style={{ '--i': idx }}>
+              <div className="flex flex-col items-center">
+                <span className={`grid size-10 place-items-center rounded-md border ${tone}`}>
+                  <Icon size={22} weight={status === 'completed' ? 'fill' : 'bold'} aria-hidden="true" />
+                </span>
+                {!last && <span className="mt-2 w-px flex-1 bg-ink-700" />}
               </div>
-              {c.riddle && (status === 'available' || status === 'in_progress') && <p className="mt-2 italic">“{c.riddle}”</p>}
-              {status === 'completed' && c.clue && <p className="mt-2">🗝️ Clue: {c.clue}</p>}
-              {status === 'in_progress' && <Button to={`/checkpoint/${c.id}`} className="mt-3 w-full">Resume challenge</Button>}
-              {status === 'completed' && <Link to={`/checkpoint/${c.id}`} className="mt-2 inline-block underline">Revisit</Link>}
-              {/* Stand-in for tapping the physical NFC tag; real tags open /scan/:token directly. */}
-              {import.meta.env.DEV && status !== 'locked' && (
-                <Link to={`/scan/${c.demoToken}`} className="mt-2 block text-xs text-brass underline">DEV: simulate scan</Link>
-              )}
+              <div className={last ? '' : 'pb-8'}>
+                <p className="font-mono text-sm text-fog">Stop {c.id} of {CHECKPOINTS.length}: {label}</p>
+                {named ? (
+                  <h2 className="mt-1 text-xl font-semibold">{c.name}</h2>
+                ) : (
+                  <span role="img" aria-label="Location redacted" className="mt-2 block h-6 w-44 rounded-md bg-ink-700" />
+                )}
+                {c.riddle && (status === 'available' || status === 'in_progress') && (
+                  <p className="mt-3 border-l-2 border-blood pl-3 leading-relaxed">“{c.riddle}”</p>
+                )}
+                {status === 'completed' && c.clue && (
+                  <p className="mt-3 flex gap-2 rounded-md border border-ink-700 bg-ink-900 p-3 leading-relaxed">
+                    <Fingerprint size={22} className="mt-0.5 shrink-0 text-blood-text" aria-hidden="true" />
+                    {c.clue}
+                  </p>
+                )}
+                {status === 'in_progress' && <Button to={`/checkpoint/${c.id}`} className="mt-4">Resume challenge</Button>}
+                {status === 'completed' && (
+                  <Link to={`/checkpoint/${c.id}`} className="mt-3 inline-flex min-h-11 items-center text-fog underline">Revisit</Link>
+                )}
+                {/* Stand-in for tapping the physical NFC tag; real tags open /scan/:token directly. */}
+                {import.meta.env.DEV && status !== 'locked' && (
+                  <Link to={`/scan/${c.demoToken}`} className="mt-2 block font-mono text-xs text-blood-text underline">DEV: simulate scan</Link>
+                )}
+              </div>
             </li>
           )
         })}
       </ol>
 
-      {state.gameStatus === 'ready_for_reveal' && <Button to="/final">Go to the final destination</Button>}
+      {state.gameStatus === 'ready_for_reveal' && <Button to="/final" className="mt-8">Go to the final destination</Button>}
 
       {import.meta.env.DEV && (
-        <div className="mt-2 flex flex-col gap-2 border-t border-paper/15 pt-3 text-xs">
+        <div className="mt-10 flex flex-col gap-3 border-t border-ink-700 pt-4 font-mono text-xs text-fog">
           <Link to="/scan/uu-mustang-demo" className="underline">DEV: scan out-of-order tag (UU Mustang)</Link>
           <Link to="/scan/bogus" className="underline">DEV: scan invalid tag</Link>
           <button onClick={resetSession} className="text-left underline">DEV: reset session</button>
         </div>
       )}
-    </Screen>
+    </main>
   )
 }
