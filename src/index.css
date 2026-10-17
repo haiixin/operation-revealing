@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #1c1917;
+  --color-paper: #f5ecd7;
+  --color-brass: #d9a441;
+  --color-case: #7c2d12;
+}
+
+body { background: var(--color-ink); color: var(--color-paper); }
+
+@keyframes bob { 50% { transform: translateY(-6px); } }
+.bob { animation: bob 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .bob { animation: none; } }
