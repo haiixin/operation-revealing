@@ -21,7 +21,7 @@ export default function Scan() {
   return (
     <Screen title="Scan failed">
       <Mascot i={1}>{ERRORS[result.reason]}</Mascot>
-      <DelayedButton to="/hub">Back to case file</DelayedButton>
+      <DelayedButton i={2} to="/hub">Back to case file</DelayedButton>
     </Screen>
   )
 }

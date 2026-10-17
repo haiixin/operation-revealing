@@ -1,15 +1,85 @@
-import { useEffect, useState } from 'react'
+import { Children, createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Detective, Timer } from '@phosphor-icons/react'
 
-// Replaceable placeholder mascot (final art TBD). Swap the icon badge for an <img> later.
-export function Mascot({ children, i = 0 }) {
+const PAUSE_MS = 2000 // wait after an item finishes before the next one appears
+const CHAR_MS = 30
+
+// Items on a Screen appear in order: item `i` shows once the previous one has finished (i=1 shows at once).
+const SequenceContext = createContext({ current: Infinity, finish: () => {} })
+
+// Returns whether item `i` is visible and a callback to call when it is done, which unlocks item i+1 after PAUSE_MS.
+function useSlot(i) {
+  const { current, finish } = useContext(SequenceContext)
+  return [current >= i, useCallback(() => finish(i), [finish, i])]
+}
+
+// Static items count as finished as soon as they appear.
+function useStaticSlot(i) {
+  const [shown, done] = useSlot(i)
+  useEffect(() => {
+    if (shown) done()
+  }, [shown, done])
+  return shown
+}
+
+// Typewriter for a slot: reveals `text` char by char (instantly under reduced motion), then finishes the slot.
+// With text=null (non-text content) it just shows and finishes at once. Returns [shown, typed part, untyped rest].
+function useTypewriter(i, text) {
+  const [shown, done] = useSlot(i)
+  const [count, setCount] = useState(0)
+  useEffect(() => {
+    if (!shown) return
+    if (text == null || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setCount(Infinity)
+      done()
+      return
+    }
+    let n = 0
+    const t = setInterval(() => {
+      setCount(++n)
+      if (n >= text.length) {
+        clearInterval(t)
+        done()
+      }
+    }, CHAR_MS)
+    return () => clearInterval(t)
+  }, [shown, text, done])
+  return [shown, text?.slice(0, count) ?? '', text?.slice(count) ?? '']
+}
+
+// Joins plain-text children into a string; returns null if any child is markup.
+const plainText = (children) => {
+  const parts = Children.toArray(children)
+  return parts.every((c) => typeof c === 'string' || typeof c === 'number') ? parts.join('') : null
+}
+
+// Typed text that keeps its final size: the untyped rest is invisible, and screen readers get the full text at once.
+function Typed({ text, typed, rest }) {
   return (
-    <div className="rise flex items-end gap-3" style={{ '--i': i }} role="group" aria-label="Mascot says">
+    <>
+      <span className="sr-only">{text}</span>
+      <span aria-hidden="true">
+        {typed}
+        <span className="invisible">{rest}</span>
+      </span>
+    </>
+  )
+}
+
+// Replaceable placeholder mascot (final art TBD). Swap the icon badge for an <img> later.
+// Children must be plain text.
+export function Mascot({ children, i = 1 }) {
+  const text = plainText(children) ?? ''
+  const [shown, typed, rest] = useTypewriter(i, text)
+  return (
+    <div className={`${shown ? 'rise' : 'invisible'} flex items-end gap-3`} role="group" aria-label="Mascot says">
       <div className="grid size-14 shrink-0 place-items-center rounded-md border border-ink-700 bg-ink-800 text-blood-text">
         <Detective size={34} weight="duotone" aria-hidden="true" />
       </div>
-      <p className="rounded-md border border-ink-700 border-l-2 border-l-blood bg-ink-900 p-4 leading-relaxed">{children}</p>
+      <p className="rounded-md border border-ink-700 border-l-2 border-l-blood bg-ink-900 p-4 leading-relaxed">
+        <Typed text={text} typed={typed} rest={rest} />
+      </p>
     </div>
   )
 }
@@ -22,36 +92,41 @@ export function Button({ to, variant = 'primary', className = '', ...props }) {
   return to ? <Link to={to} className={cls} {...props} /> : <button className={cls} {...props} />
 }
 
-const PAUSE_MS = 2000
-
-// Button that stays invisible (but keeps its space) for a pause after mounting, so the text above can sink in.
-export function DelayedButton(props) {
-  const [ready, setReady] = useState(false)
-  useEffect(() => {
-    const t = setTimeout(() => setReady(true), PAUSE_MS)
-    return () => clearTimeout(t)
-  }, [])
+// Button that stays invisible (but keeps its space) until its turn in the sequence.
+export function DelayedButton({ i = 2, ...props }) {
+  const ready = useStaticSlot(i)
   return <Button {...props} className={ready ? 'rise' : 'invisible'} tabIndex={ready ? 0 : -1} aria-hidden={!ready} />
 }
 
+// Same for arbitrary content (forms, button groups). `invisible` also removes it from tab order until ready.
+export function Delayed({ i = 2, children }) {
+  const ready = useStaticSlot(i)
+  return <div className={ready ? 'rise' : 'invisible'} aria-hidden={!ready}>{children}</div>
+}
+
+// Wrap in a `key` that changes when the screen's content changes, so the sequence restarts.
 export function Screen({ title, children, className = '' }) {
+  const [current, setCurrent] = useState(1)
+  const finish = useCallback((i) => setTimeout(() => setCurrent((c) => Math.max(c, i + 1)), PAUSE_MS), [])
   return (
     <main className={`mx-auto flex min-h-dvh w-full max-w-md flex-col gap-6 px-4 pb-10 pt-8 ${className}`}>
       {title && <h1 className="rise text-3xl font-bold leading-tight tracking-tight">{title}</h1>}
-      {children}
+      <SequenceContext.Provider value={{ current, finish }}>{children}</SequenceContext.Provider>
     </main>
   )
 }
 
-// Accent-edged block for riddles, clues and instructions.
-export function Note({ icon: Icon, title, children, i = 0 }) {
+// Accent-edged block for riddles, clues and instructions. Plain-text children are typed out; markup appears at once.
+export function Note({ icon: Icon, title, children, i = 1 }) {
+  const text = plainText(children)
+  const [shown, typed, rest] = useTypewriter(i, text)
   return (
-    <section className="rise rounded-md border border-ink-700 bg-ink-900 p-4" style={{ '--i': i }}>
+    <section className={`${shown ? 'rise' : 'invisible'} rounded-md border border-ink-700 bg-ink-900 p-4`} aria-hidden={!shown}>
       <h2 className="flex items-center gap-2 font-semibold text-blood-text">
         {Icon && <Icon size={20} weight="bold" aria-hidden="true" />}
         {title}
       </h2>
-      <div className="mt-2 leading-relaxed">{children}</div>
+      <div className="mt-2 leading-relaxed">{text == null ? children : <Typed text={text} typed={typed} rest={rest} />}</div>
     </section>
   )
 }
