@@ -2,3 +2,20 @@ node_modules
 dist
 .env*
 !.env.example
+
+# Supabase CLI link cache
+supabase/.temp
+
+# Supabase / database secrets and local data (.env* above already covers supabase/.env*, functions/.env)
+supabase/.branches
+supabase/backups/
+supabase/.temp/
+*.dump
+*.backup
+backup*.sql
+*.pem
+
+# Raw NFC checkpoint tokens: only their SHA-256 hashes belong in the DB (see DATA_MODEL.md)
+nfc-tokens*
+checkpoint-tokens*
+secrets/

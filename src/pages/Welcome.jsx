@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Delayed, DelayedButton, Mascot, Screen } from '../components/ui.jsx'
 import { useGame } from '../game/GameContext.jsx'
+import { useAuth } from '../auth/PlayerAuth.jsx'
+
+const INPUT = 'min-h-14 rounded-md border border-ink-700 bg-ink-900 px-4 text-bone placeholder:text-fog focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bone'
 
 function Title() {
   return (
@@ -16,10 +19,31 @@ function Title() {
 export default function Welcome() {
   const { state, startSession, resetSession } = useGame()
   const [name, setName] = useState('')
-  const [askName, setAskName] = useState(false) // intro first, then the name form
+  const [code, setCode] = useState('')
+  const [askName, setAskName] = useState(false) // intro first, then the sign-in form
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const { session, loading, configured, redeem } = useAuth()
   const navigate = useNavigate()
 
-  if (state) {
+  // The access code is checked by the server; the browser only ever holds the resulting session.
+  async function submit(e) {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      if (!session) await redeem(code, name.trim() || state?.name)
+      if (!state) startSession(name.trim())
+      navigate(state ? '/hub' : '/briefing')
+    } catch (err) {
+      setError(err.message)
+      setBusy(false)
+    }
+  }
+
+  if (loading) return null
+
+  if (state && session) {
     return (
       <Screen key="returning">
         <Title />
@@ -40,24 +64,21 @@ export default function Welcome() {
       <Mascot i={1}>Somebody on campus is your Big. I've seen the file and I'm saying nothing. Shall we begin?</Mascot>
       {!askName && <DelayedButton i={2} onClick={() => setAskName(true)}>Next</DelayedButton>}
       {askName && (
-        <form
-          className="rise flex flex-col gap-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            startSession(name.trim())
-            navigate('/briefing')
-          }}
-        >
-          <label htmlFor="name" className="font-semibold">Your name, detective</label>
-          <input
-            id="name"
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            autoComplete="given-name"
-            className="min-h-14 rounded-md border border-ink-700 bg-ink-900 px-4 text-bone placeholder:text-fog focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bone"
-          />
-          <Button type="submit" className="mt-3">Open the case</Button>
+        <form className="rise flex flex-col gap-2" onSubmit={submit}>
+          {!state && (
+            <>
+              <label htmlFor="name" className="font-semibold">Your name, detective</label>
+              <input id="name" required value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" maxLength={60} className={INPUT} />
+            </>
+          )}
+          {!session && (
+            <>
+              <label htmlFor="code" className="mt-2 font-semibold">Access code</label>
+              <input id="code" required value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck="false" className={INPUT} />
+            </>
+          )}
+          <Button type="submit" className="mt-3" disabled={busy || !configured}>Open the case</Button>
+          <p role="status" className="min-h-6 text-blood-text">{!configured ? 'The case file server is not configured.' : error}</p>
         </form>
       )}
     </Screen>

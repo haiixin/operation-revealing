@@ -6,10 +6,17 @@ import Hub from './pages/Hub.jsx'
 import Scan from './pages/Scan.jsx'
 import Checkpoint from './pages/Checkpoint.jsx'
 import Final from './pages/Final.jsx'
+import AdminGate from './auth/AdminGate.jsx'
+import AdminLogin from './pages/AdminLogin.jsx'
+import AdminHome from './pages/AdminHome.jsx'
+import { useAuth } from './auth/PlayerAuth.jsx'
 
-// Pages other than the welcome flow need a session.
+// Pages other than the welcome flow need a real Supabase session (restored on load) plus the local game state.
 function Protected({ children }) {
-  return useGame().state ? children : <Navigate to="/" replace />
+  const { session, loading } = useAuth()
+  const { state } = useGame()
+  if (loading) return null
+  return session && state ? children : <Navigate to="/" replace />
 }
 
 export default function App() {
@@ -21,6 +28,10 @@ export default function App() {
       <Route path="/scan/:token" element={<Protected><Scan /></Protected>} />
       <Route path="/checkpoint/:id" element={<Protected><Checkpoint /></Protected>} />
       <Route path="/final" element={<Protected><Final /></Protected>} />
+      <Route path="/admin/login" element={<AdminLogin />} />
+      <Route path="/admin" element={<AdminGate />}>
+        <Route index element={<AdminHome />} />
+      </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

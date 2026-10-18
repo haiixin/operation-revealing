@@ -28,12 +28,12 @@
 
 ## Milestone 3: Supabase integration
 
-- [ ] Create Supabase project
+- [x] Create Supabase project
 - [ ] Configure environment variables
-- [ ] Create database migrations
+- [x] Create database migrations
 - [ ] Implement player authentication
 - [ ] Implement administrator authentication
-- [ ] Create Row Level Security policies
+- [x] Create Row Level Security policies
 - [ ] Implement secure checkpoint-token validation
 - [ ] Implement server-side progression
 - [ ] Store and restore checkpoint progress
@@ -44,11 +44,6 @@
 ## Milestone 4: Remaining challenges
 
 - [ ] Implement 3×3 CAPTCHA
-- [ ] Integrate authorized photographs
-- [ ] Implement CAPTCHA retry logic
-- [ ] Implement Shake 17 Times
-- [ ] Add motion-permission handling
-- [ ] Add shake fallback
 - [ ] Implement ranked identity guesses
 - [ ] Store guesses in Supabase
 - [ ] Implement final destination screen
