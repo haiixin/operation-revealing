@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { CheckCircle, Fingerprint, Lock, MagnifyingGlass, MapPin } from '@phosphor-icons/react'
 import { Button, Stopwatch } from '../components/ui.jsx'
 import { useGame } from '../game/GameContext.jsx'
+import { useAuth } from '../auth/PlayerAuth.jsx'
 import { CHECKPOINTS, FINAL_DESTINATION } from '../config/checkpoints.js'
 
 const STATUS = {
@@ -38,7 +39,8 @@ function FinalRow({ status, n }) {
 }
 
 export default function Hub() {
-  const { state, resetSession } = useGame()
+  const { state } = useGame()
+  const { signOut } = useAuth()
   const finalStatus = FINAL_STATUS[state.gameStatus] ?? 'locked'
   const total = CHECKPOINTS.length + 1
   return (
@@ -82,10 +84,6 @@ export default function Hub() {
                 {status === 'completed' && (
                   <Link to={`/checkpoint/${c.id}`} className="mt-3 inline-flex min-h-11 items-center text-fog underline">Revisit</Link>
                 )}
-                {/* Stand-in for tapping the physical NFC tag; real tags open /scan/:token directly. */}
-                {import.meta.env.DEV && status !== 'locked' && (
-                  <Link to={`/scan/${c.demoToken}`} className="mt-2 block font-mono text-xs text-blood-text underline">DEV: simulate scan</Link>
-                )}
               </div>
             </li>
           )
@@ -95,9 +93,8 @@ export default function Hub() {
 
       {import.meta.env.DEV && (
         <div className="mt-10 flex flex-col gap-3 border-t border-ink-700 pt-4 font-mono text-xs text-fog">
-          <Link to="/scan/uu-mustang-demo" className="underline">DEV: scan out-of-order tag (UU Mustang)</Link>
           <Link to="/scan/bogus" className="underline">DEV: scan invalid tag</Link>
-          <button onClick={resetSession} className="text-left underline">DEV: reset session</button>
+          <button onClick={signOut} className="text-left underline">DEV: sign out</button>
         </div>
       )}
     </main>

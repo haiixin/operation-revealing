@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useGame } from './game/GameContext.jsx'
 import Welcome from './pages/Welcome.jsx'
 import Briefing from './pages/Briefing.jsx'
@@ -11,12 +11,14 @@ import AdminLogin from './pages/AdminLogin.jsx'
 import AdminHome from './pages/AdminHome.jsx'
 import { useAuth } from './auth/PlayerAuth.jsx'
 
-// Pages other than the welcome flow need a real Supabase session (restored on load) plus the local game state.
+// Pages other than the welcome flow need a real Supabase session (restored on load) and the player's server state.
+// The attempted path is passed along so a first NFC tap can continue after signing in.
 function Protected({ children }) {
-  const { session, loading } = useAuth()
-  const { state } = useGame()
-  if (loading) return null
-  return session && state ? children : <Navigate to="/" replace />
+  const auth = useAuth()
+  const game = useGame()
+  const { pathname } = useLocation()
+  if (auth.loading || game.loading) return null
+  return auth.session && game.state ? children : <Navigate to="/" replace state={{ from: pathname }} />
 }
 
 export default function App() {

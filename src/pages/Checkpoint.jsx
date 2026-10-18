@@ -47,9 +47,9 @@ export default function Checkpoint() {
   return (
     <Screen key="active" title={cp.name}>
       <Mascot i={1}>{challenge?.intro ?? 'Tag verified. Your challenge for this stop is being prepared.'}</Mascot>
-      {challenge && <Delayed i={2}><challenge.Game onSolve={() => complete(id)} /></Delayed>}
+      {challenge && <Delayed i={2}><challenge.Game onSubmit={(answer) => complete(id, answer)} /></Delayed>}
       {/* Other checkpoints get their real mini-game in a later milestone. */}
-      {!challenge && import.meta.env.DEV && <Button variant="ghost" onClick={() => complete(id)}>DEV: mark challenge complete</Button>}
+      {!challenge && import.meta.env.DEV && <Button variant="ghost" onClick={() => complete(id, 'dev-skip')}>DEV: submit "dev-skip"</Button>}
     </Screen>
   )
 }
