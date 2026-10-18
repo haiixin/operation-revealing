@@ -1,9 +1,15 @@
 import { useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
 import { Fingerprint, MapPin } from '@phosphor-icons/react'
-import { Button, DelayedButton, Mascot, Note, Screen } from '../components/ui.jsx'
+import { Button, Delayed, DelayedButton, Mascot, Note, Screen } from '../components/ui.jsx'
 import { useGame } from '../game/GameContext.jsx'
+import DecoderDetective from '../components/DecoderDetective.jsx'
 import { CHECKPOINTS } from '../config/checkpoints.js'
+
+// Playable mini-games by checkpoint id. Others still show a placeholder until their milestone.
+const CHALLENGES = {
+  1: { Game: DecoderDetective, intro: 'Tag verified. Somebody encrypted this message. Crack it with the key.' },
+}
 
 export default function Checkpoint() {
   const id = Number(useParams().id)
@@ -37,11 +43,13 @@ export default function Checkpoint() {
     )
   }
 
+  const challenge = CHALLENGES[id]
   return (
     <Screen key="active" title={cp.name}>
-      <Mascot i={1}>Tag verified. Your challenge for this stop is being prepared.</Mascot>
-      {/* Phase 2 replaces this block with the real mini-game. */}
-      {import.meta.env.DEV && <Button variant="ghost" onClick={() => complete(id)}>DEV: mark challenge complete</Button>}
+      <Mascot i={1}>{challenge?.intro ?? 'Tag verified. Your challenge for this stop is being prepared.'}</Mascot>
+      {challenge && <Delayed i={2}><challenge.Game onSolve={() => complete(id)} /></Delayed>}
+      {/* Other checkpoints get their real mini-game in a later milestone. */}
+      {!challenge && import.meta.env.DEV && <Button variant="ghost" onClick={() => complete(id)}>DEV: mark challenge complete</Button>}
     </Screen>
   )
 }

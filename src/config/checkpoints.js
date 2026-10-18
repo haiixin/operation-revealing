@@ -35,3 +35,11 @@ export const FINAL_DESTINATION = {
   name: "Julian's",
   hint: 'Near Kennedy Library',
 }
+
+// Checkpoint 1 challenge. Glyph i stands for the i-th letter of the alphabet.
+// shortcut: the plaintext answer ships in the bundle; Phase 3 moves answer checking server-side.
+// TODO(owner): placeholder message, replace with the real one.
+export const DECODER = {
+  glyphs: 'ΔΘΛΞΠΣΦΨΩБГДЖЗЛПФЦЧШЭЮЯЂЋЏ',
+  answer: 'YOUR BIG IS IN CENG',
+}
