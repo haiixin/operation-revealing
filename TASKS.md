@@ -17,12 +17,12 @@
 
 ## Milestone 2: First mini-game
 
-- [ ] Create reusable challenge container
-- [ ] Implement Decoder Detective
-- [ ] Add answer input and feedback
-- [ ] Display identity clue after successful completion
-- [ ] Unlock Recreation Center riddle
-- [ ] Add local progress persistence
+- [x] Create reusable challenge container
+- [x] Implement Decoder Detective
+- [x] Add answer input and feedback
+- [x] Display identity clue after successful completion
+- [x] Unlock Recreation Center riddle
+- [x] Add local progress persistence
 
 **Acceptance criteria:** The first checkpoint is fully playable in a browser.
 

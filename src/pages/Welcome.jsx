@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Delayed, Mascot, Screen } from '../components/ui.jsx'
+import { Button, Delayed, DelayedButton, Mascot, Screen } from '../components/ui.jsx'
 import { useGame } from '../game/GameContext.jsx'
 
 function Title() {
@@ -16,6 +16,7 @@ function Title() {
 export default function Welcome() {
   const { state, startSession, resetSession } = useGame()
   const [name, setName] = useState('')
+  const [askName, setAskName] = useState(false) // intro first, then the name form
   const navigate = useNavigate()
 
   if (state) {
@@ -37,9 +38,10 @@ export default function Welcome() {
     <Screen key="new">
       <Title />
       <Mascot i={1}>Somebody on campus is your Big. I've seen the file and I'm saying nothing. Shall we begin?</Mascot>
-      <Delayed i={2}>
+      {!askName && <DelayedButton i={2} onClick={() => setAskName(true)}>Next</DelayedButton>}
+      {askName && (
         <form
-          className="flex flex-col gap-2"
+          className="rise flex flex-col gap-2"
           onSubmit={(e) => {
             e.preventDefault()
             startSession(name.trim())
@@ -57,7 +59,7 @@ export default function Welcome() {
           />
           <Button type="submit" className="mt-3">Open the case</Button>
         </form>
-      </Delayed>
+      )}
     </Screen>
   )
 }
