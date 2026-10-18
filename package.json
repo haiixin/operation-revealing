@@ -8,6 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "hash-code": "node scripts/hash-code.mjs",
+    "generate-tokens": "node scripts/generate-tokens.mjs",
+    "set-decoder": "node scripts/set-decoder.mjs",
     "test": "node --test \"src/game/*.test.js\" \"supabase/**/*.test.js\""
   },
   "dependencies": {

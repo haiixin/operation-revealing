@@ -1,41 +1,13 @@
-// RLS and constraint tests. They run the real migration files in an in-process Postgres (PGlite), with a small
-// stand-in for Supabase's auth schema and roles, so no network, Docker or remote project is touched.
+// RLS and constraint tests against the real migrations (see helpers.js for the harness).
 import test, { before } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync } from 'node:fs'
-import { PGlite } from '@electric-sql/pglite'
+import { createDb } from './helpers.js'
 
-const db = new PGlite()
 const [A, B, ADMIN] = ['a0000000-0000-0000-0000-00000000000a', 'b0000000-0000-0000-0000-00000000000b', 'ad000000-0000-0000-0000-0000000000ad']
-
-// Run fn as a Supabase role; `uid` becomes auth.uid().
-async function as(role, uid, fn) {
-  await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [uid ?? ''])
-  await db.exec(`set role ${role}`)
-  try {
-    return await fn()
-  } finally {
-    await db.exec('reset role')
-  }
-}
-const rows = async (sql) => (await db.query(sql)).rows
-const denied = (p) => assert.rejects(p, /permission denied/)
+let db, as, rows, denied
 
 before(async () => {
-  // Minimal Supabase stand-ins: roles, auth.users, auth.uid(), and its default table grants.
-  await db.exec(`
-    create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
-    create schema auth;
-    create table auth.users (id uuid primary key default gen_random_uuid(), email text);
-    create function auth.uid() returns uuid language sql stable
-      as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-    grant usage on schema auth, public to anon, authenticated, service_role;
-    grant execute on function auth.uid() to anon, authenticated, service_role;
-    alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-  `)
-  const dir = new URL('../migrations/', import.meta.url)
-  for (const f of readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) await db.exec(readFileSync(new URL(f, dir), 'utf8'))
-
+  ;({ db, as, rows, denied } = await createDb())
   await db.exec(`
     insert into auth.users (id, email) values ('${A}', 'a@x'), ('${B}', 'b@x'), ('${ADMIN}', 'admin@x');
     insert into public.admins (user_id) values ('${ADMIN}');

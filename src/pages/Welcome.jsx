@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Button, Delayed, DelayedButton, Mascot, Screen } from '../components/ui.jsx'
 import { useGame } from '../game/GameContext.jsx'
 import { useAuth } from '../auth/PlayerAuth.jsx'
@@ -17,14 +17,15 @@ function Title() {
 }
 
 export default function Welcome() {
-  const { state, startSession, resetSession } = useGame()
+  const { state, loading: gameLoading, refresh } = useGame()
   const [name, setName] = useState('')
   const [code, setCode] = useState('')
   const [askName, setAskName] = useState(false) // intro first, then the sign-in form
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const { session, loading, configured, redeem } = useAuth()
+  const { loading: authLoading, configured, redeem } = useAuth()
   const navigate = useNavigate()
+  const from = useLocation().state?.from // where an unauthenticated visitor was headed, e.g. a scanned tag
 
   // The access code is checked by the server; the browser only ever holds the resulting session.
   async function submit(e) {
@@ -32,18 +33,22 @@ export default function Welcome() {
     setBusy(true)
     setError('')
     try {
-      if (!session) await redeem(code, name.trim() || state?.name)
-      if (!state) startSession(name.trim())
-      navigate(state ? '/hub' : '/briefing')
+      let current = state
+      if (!current) {
+        await redeem(code, name.trim())
+        current = await refresh()
+        if (!current) throw new Error('Something went wrong. Try again in a moment.')
+      }
+      navigate(from ?? (current.gameStatus === 'not_started' ? '/briefing' : '/hub'))
     } catch (err) {
       setError(err.message)
       setBusy(false)
     }
   }
 
-  if (loading) return null
+  if (authLoading || gameLoading) return null
 
-  if (state && session) {
+  if (state && state.gameStatus !== 'not_started') {
     return (
       <Screen key="returning">
         <Title />
@@ -51,7 +56,6 @@ export default function Welcome() {
         <Delayed i={2}>
           <div className="flex flex-col gap-3">
             <Button to="/hub">Continue investigation</Button>
-            <Button variant="ghost" onClick={resetSession}>Start over</Button>
           </div>
         </Delayed>
       </Screen>
@@ -71,7 +75,7 @@ export default function Welcome() {
               <input id="name" required value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" maxLength={60} className={INPUT} />
             </>
           )}
-          {!session && (
+          {!state && (
             <>
               <label htmlFor="code" className="mt-2 font-semibold">Access code</label>
               <input id="code" required value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck="false" className={INPUT} />

@@ -29,15 +29,15 @@
 ## Milestone 3: Supabase integration
 
 - [x] Create Supabase project
-- [ ] Configure environment variables
+- [x] Configure environment variables
 - [x] Create database migrations
-- [ ] Implement player authentication
+- [x] Implement player authentication
 - [ ] Implement administrator authentication
 - [x] Create Row Level Security policies
-- [ ] Implement secure checkpoint-token validation
-- [ ] Implement server-side progression
-- [ ] Store and restore checkpoint progress
-- [ ] Test duplicate scans and invalid progression
+- [x] Implement secure checkpoint-token validation (migration written + tested; not yet applied)
+- [x] Implement server-side progression (migration written + tested; not yet applied)
+- [x] Store and restore checkpoint progress (migration written + tested; not yet applied)
+- [x] Test duplicate scans and invalid progression
 
 **Acceptance criteria:** Progress persists across refreshes, and future checkpoints cannot be unlocked prematurely.
 

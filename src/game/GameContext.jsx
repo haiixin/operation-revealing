@@ -1,35 +1,52 @@
-import { createContext, useContext, useEffect, useState } from 'react'
-import { initialState, scan as scanFn, complete as completeFn } from './progress.js'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase.js'
+import { useAuth } from '../auth/PlayerAuth.jsx'
 
-const KEY = 'operation-revealing:mock-session'
 const GameContext = createContext(null)
 
-// Mock session in localStorage (Phase 1 only). Phase 3 replaces this with Supabase.
-function load() {
-  try { return JSON.parse(localStorage.getItem(KEY)) } catch { return null }
-}
-
+// The database is the authority for progress. This provider only mirrors it: it loads the player's state with
+// my_progress() and sends scans and answers to server functions that validate them (see the progression migration).
+// State shape: { name, gameStatus, startedAt, checkpoints: { [order]: { status, arrivedAt, completedAt } } }.
 export function GameProvider({ children }) {
-  const [state, setState] = useState(load) // null = no session yet
+  const { session } = useAuth()
+  const userId = session?.user.id ?? null
+  const [state, setState] = useState(null)
+  const [loadedFor, setLoadedFor] = useState(null) // which user `state` was fetched for
+
+  // Returns the fresh state (or null) so callers can route on it right after a sign-in. Reads the user from the
+  // client rather than React state, which may not have caught up with a sign-in that just finished.
+  const refresh = useCallback(async () => {
+    const { data: auth } = await supabase.auth.getSession()
+    const { data } = await supabase.rpc('my_progress')
+    setState(data ?? null)
+    setLoadedFor(auth.session?.user.id ?? null)
+    return data ?? null
+  }, [])
 
   useEffect(() => {
-    try {
-      if (state) localStorage.setItem(KEY, JSON.stringify(state))
-      else localStorage.removeItem(KEY)
-    } catch { /* private mode: progress just won't survive refresh */ }
-  }, [state])
+    if (!supabase) return
+    if (!userId) {
+      setState(null)
+      setLoadedFor(null)
+    } else if (loadedFor !== userId) {
+      refresh()
+    }
+  }, [userId, loadedFor, refresh])
+
+  // Rejected calls return { ok: false, reason } just like server-side rejections, so the UI handles both alike.
+  async function call(fn, args) {
+    const { data, error } = await supabase.rpc(fn, args)
+    if (error || !data) return { ok: false, reason: 'network' }
+    await refresh()
+    return data
+  }
 
   const api = {
     state,
-    startSession: (name) => setState(initialState(name)),
-    resetSession: () => setState(null),
-    // Computes from current state so the caller gets the result synchronously.
-    scan(token) {
-      const { state: next, result } = scanFn(state, token)
-      if (next !== state) setState(next)
-      return result
-    },
-    complete: (id) => setState((s) => completeFn(s, id)),
+    loading: Boolean(userId) && loadedFor !== userId,
+    refresh,
+    scan: (token) => call('scan_checkpoint', { p_token: token }),
+    complete: (order, answer) => call('complete_checkpoint', { p_order: order, p_answer: answer }),
   }
   return <GameContext.Provider value={api}>{children}</GameContext.Provider>
 }
