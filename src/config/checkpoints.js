@@ -31,6 +31,10 @@ export const FINAL_DESTINATION = {
   hint: 'Near Kennedy Library',
 }
 
+// Checkpoint 2 photos live in the public Supabase Storage bucket `captcha-photos`; an id is the file name with its
+// extension (e.g. 'k7x2.jpg'). Which ids show the Little is stored only in the database (captcha_images).
+export const captchaSrc = (id) => `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/captcha-photos/${id}`
+
 // Checkpoint 1 challenge: glyph i stands for the i-th letter of the alphabet. Only the ENCODED message ships in the
 // bundle; the answer is checked in the database (challenge_answers). Regenerate both with `npm run set-decoder`.
 export const DECODER = {

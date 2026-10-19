@@ -34,16 +34,16 @@
 - [x] Implement player authentication
 - [ ] Implement administrator authentication
 - [x] Create Row Level Security policies
-- [x] Implement secure checkpoint-token validation (migration written + tested; not yet applied)
-- [x] Implement server-side progression (migration written + tested; not yet applied)
-- [x] Store and restore checkpoint progress (migration written + tested; not yet applied)
+- [x] Implement secure checkpoint-token validation
+- [x] Implement server-side progression
+- [x] Store and restore checkpoint progress
 - [x] Test duplicate scans and invalid progression
 
 **Acceptance criteria:** Progress persists across refreshes, and future checkpoints cannot be unlocked prematurely.
 
 ## Milestone 4: Remaining challenges
 
-- [ ] Implement 3×3 CAPTCHA
+- [x] Implement 3×3 CAPTCHA (placeholder photos; migration `20261018000200` written + tested, not yet applied)
 - [ ] Implement ranked identity guesses
 - [ ] Store guesses in Supabase
 - [ ] Implement final destination screen
