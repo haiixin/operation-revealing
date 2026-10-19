@@ -7,7 +7,7 @@ import DecoderDetective from '../components/DecoderDetective.jsx'
 import Captcha from '../components/Captcha.jsx'
 import ShakeChallenge from '../components/ShakeChallenge.jsx'
 import GuessList from '../components/GuessList.jsx'
-import { CHECKPOINTS } from '../config/checkpoints.js'
+import { CHECKPOINTS, FINAL_DESTINATION } from '../config/checkpoints.js'
 
 // Playable mini-games by checkpoint id. Others still show a placeholder until their milestone.
 const CHALLENGES = {
@@ -30,7 +30,6 @@ export default function Checkpoint() {
   const next = CHECKPOINTS.find((c) => c.id === id + 1)
 
   if (status === 'completed') {
-    const exit = state.gameStatus === 'ready_for_reveal' ? '/final' : '/hub'
     // Step 1: the clue about the Big (skipped where a stop has none). Step 2: the next riddle.
     if (cp.clue && !showNext) {
       return (
@@ -42,9 +41,10 @@ export default function Checkpoint() {
       )
     }
     return (
-      <Screen key="next" title={next ? 'Next lead' : cp.name}>
-        {next && <Note icon={MapPin} title="Where to next" i={1}>“{next.riddle}”</Note>}
-        <DelayedButton i={2} to={exit}>{next ? 'Back to case file' : 'Continue'}</DelayedButton>
+      <Screen key="next" title="Next lead">
+        {/* The last checkpoint points at the final destination; the case file unveils its name. */}
+        <Note icon={MapPin} title="Where to next" i={1}>“{next ? next.riddle : FINAL_DESTINATION.riddle}”</Note>
+        <DelayedButton i={2} to="/hub">Back to case file</DelayedButton>
       </Screen>
     )
   }

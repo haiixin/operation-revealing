@@ -29,6 +29,8 @@ export const CHECKPOINTS = [
 export const FINAL_DESTINATION = {
   name: "Julian's",
   hint: 'Near Kennedy Library',
+  riddle:
+    "It’s been all fun and games, litto, but it’s time to lock back in! Where students gather with hopes of productivity, only to find themselves racing against deadlines. Surrounded by books and glowing screens, caffeine fuels the endless battle against procrastination. With a familiar café named after a certain university president nearby, the lights stay on around the clock, welcoming both the dedicated and the easily distracted.",
 }
 
 export const SHAKE_TARGET = 17 // checkpoint 3
