@@ -53,6 +53,8 @@ export function GameProvider({ children }) {
       return error || !data ? { ok: false, reason: 'network' } : data
     },
     submitCaptcha: (selected) => call('submit_captcha', { p_selected: selected }),
+    // Saves the ranked guesses and completes checkpoint 4 together.
+    submitGuesses: (names) => call('submit_guesses', { p_names: names }),
   }
   return <GameContext.Provider value={api}>{children}</GameContext.Provider>
 }
