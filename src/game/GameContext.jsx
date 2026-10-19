@@ -47,6 +47,12 @@ export function GameProvider({ children }) {
     refresh,
     scan: (token) => call('scan_checkpoint', { p_token: token }),
     complete: (order, answer) => call('complete_checkpoint', { p_order: order, p_answer: answer }),
+    // Deals a new CAPTCHA puzzle: { ok, images } or { ok: false, reason }. Needs no progress refresh.
+    captchaPuzzle: async () => {
+      const { data, error } = await supabase.rpc('captcha_puzzle')
+      return error || !data ? { ok: false, reason: 'network' } : data
+    },
+    submitCaptcha: (selected) => call('submit_captcha', { p_selected: selected }),
   }
   return <GameContext.Provider value={api}>{children}</GameContext.Provider>
 }

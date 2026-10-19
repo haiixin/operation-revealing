@@ -4,11 +4,13 @@ import { Fingerprint, MapPin } from '@phosphor-icons/react'
 import { Button, Delayed, DelayedButton, Mascot, Note, Screen } from '../components/ui.jsx'
 import { useGame } from '../game/GameContext.jsx'
 import DecoderDetective from '../components/DecoderDetective.jsx'
+import Captcha from '../components/Captcha.jsx'
 import { CHECKPOINTS } from '../config/checkpoints.js'
 
 // Playable mini-games by checkpoint id. Others still show a placeholder until their milestone.
 const CHALLENGES = {
   1: { Game: DecoderDetective, intro: 'Tag verified. Somebody encrypted this message. Crack it with the key.' },
+  2: { Game: Captcha, intro: 'Tag verified. Before I let you in, prove you are a real person. Pick out the photos of you.' }, // checks its own answer via useGame
 }
 
 export default function Checkpoint() {
