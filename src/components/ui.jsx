@@ -25,7 +25,7 @@ function useStaticSlot(i) {
 
 // Typewriter for a slot: reveals `text` char by char (instantly under reduced motion), then finishes the slot.
 // With text=null (non-text content) it just shows and finishes at once. Returns [shown, typed part, untyped rest].
-function useTypewriter(i, text) {
+function useTypewriter(i, text, charMs = CHAR_MS) {
   const [shown, done] = useSlot(i)
   const [count, setCount] = useState(0)
   useEffect(() => {
@@ -42,9 +42,9 @@ function useTypewriter(i, text) {
         clearInterval(t)
         done()
       }
-    }, CHAR_MS)
+    }, charMs)
     return () => clearInterval(t)
-  }, [shown, text, done])
+  }, [shown, text, done, charMs])
   return [shown, text?.slice(0, count) ?? '', text?.slice(count) ?? '']
 }
 
@@ -117,9 +117,9 @@ export function Screen({ title, children, className = '' }) {
 }
 
 // Accent-edged block for riddles, clues and instructions. Plain-text children are typed out; markup appears at once.
-export function Note({ icon: Icon, title, children, i = 1 }) {
+export function Note({ icon: Icon, title, children, i = 1, charMs }) {
   const text = plainText(children)
-  const [shown, typed, rest] = useTypewriter(i, text)
+  const [shown, typed, rest] = useTypewriter(i, text, charMs)
   return (
     <section className={`${shown ? 'rise' : 'invisible'} rounded-md border border-ink-700 bg-ink-900 p-4`} aria-hidden={!shown}>
       <h2 className="flex items-center gap-2 font-semibold text-blood-text">

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { CheckCircle, Fingerprint, Lock, MagnifyingGlass, MapPin } from '@phosphor-icons/react'
-import { Button, Stopwatch } from '../components/ui.jsx'
+import { Button, Note, Stopwatch } from '../components/ui.jsx'
 import { useGame } from '../game/GameContext.jsx'
 import { useAuth } from '../auth/PlayerAuth.jsx'
 import { CHECKPOINTS, FINAL_DESTINATION } from '../config/checkpoints.js'
@@ -28,8 +28,11 @@ function FinalRow({ status, n }) {
           <span role="img" aria-label="Location redacted" className="mt-2 block h-6 w-44 rounded-md bg-ink-700" />
         ) : (
           <>
-            <h2 className="mt-1 text-xl font-semibold">{FINAL_DESTINATION.name}</h2>
-            <p className="text-fog">{FINAL_DESTINATION.hint}</p>
+            <p className="mt-3 border-l-2 border-blood pl-3 leading-relaxed">“{FINAL_DESTINATION.riddle}”</p>
+            {/* Typed slowly when the case file opens, so the location feels unveiled. */}
+            <div className="mt-3">
+              <Note icon={MapPin} title="Location unveiled" charMs={90}>{`${FINAL_DESTINATION.name}: ${FINAL_DESTINATION.hint}`}</Note>
+            </div>
             <Button to="/final" className="mt-4">Go to the final destination</Button>
           </>
         )}
