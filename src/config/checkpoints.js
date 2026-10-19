@@ -31,6 +31,8 @@ export const FINAL_DESTINATION = {
   hint: 'Near Kennedy Library',
 }
 
+export const SHAKE_TARGET = 17 // checkpoint 3
+
 // Checkpoint 2 photos live in the public Supabase Storage bucket `captcha-photos`; an id is the file name with its
 // extension (e.g. 'k7x2.jpg'). Which ids show the Little is stored only in the database (captcha_images).
 export const captchaSrc = (id) => `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/captcha-photos/${id}`
