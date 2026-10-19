@@ -6,6 +6,7 @@ import { useGame } from '../game/GameContext.jsx'
 import DecoderDetective from '../components/DecoderDetective.jsx'
 import Captcha from '../components/Captcha.jsx'
 import ShakeChallenge from '../components/ShakeChallenge.jsx'
+import GuessList from '../components/GuessList.jsx'
 import { CHECKPOINTS } from '../config/checkpoints.js'
 
 // Playable mini-games by checkpoint id. Others still show a placeholder until their milestone.
@@ -13,6 +14,7 @@ const CHALLENGES = {
   1: { Game: DecoderDetective, intro: 'Tag verified. Somebody encrypted this message. Crack it with the key.' },
   2: { Game: Captcha, intro: 'Tag verified. Before I let you in, prove you are a real person. Pick out the photos of you.' }, // checks its own answer via useGame
   3: { Game: ShakeChallenge, intro: 'Tag verified. The bronze horse is feeling twitchy. Shake things up, literally.' },
+  4: { Game: GuessList, intro: 'Tag verified. Time to put your money where your mouth is. Who is your Big? Place your bets.' }, // saves via useGame
 }
 
 export default function Checkpoint() {

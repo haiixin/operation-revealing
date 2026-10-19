@@ -44,8 +44,8 @@
 ## Milestone 4: Remaining challenges
 
 - [x] Implement 3×3 CAPTCHA (placeholder photos; migration `20261018000200` written + tested, not yet applied)
-- [ ] Implement ranked identity guesses
-- [ ] Store guesses in Supabase
+- [x] Implement ranked identity guesses (migration `20261019000200` written + tested, not yet applied)
+- [x] Store guesses in Supabase
 - [ ] Implement final destination screen
 
 **Acceptance criteria:** The complete game is playable end-to-end.
