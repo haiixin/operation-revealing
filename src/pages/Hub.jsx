@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CheckCircle, Fingerprint, Lock, MagnifyingGlass, MapPin } from '@phosphor-icons/react'
+import { CheckCircle, Fingerprint, Lock, MagnifyingGlass, MapPin, SkipForward } from '@phosphor-icons/react'
 import { Button, Stopwatch, TypedText } from '../components/ui.jsx'
 import { useGame } from '../game/GameContext.jsx'
 import { useAuth } from '../auth/PlayerAuth.jsx'
@@ -10,6 +10,7 @@ const STATUS = {
   locked: { label: 'Locked', Icon: Lock, tone: 'border-ink-700 text-fog' },
   available: { label: 'Next stop', Icon: MapPin, tone: 'border-blood bg-blood/15 text-blood-text' },
   in_progress: { label: 'In progress', Icon: MagnifyingGlass, tone: 'border-blood bg-blood/15 text-blood-text' },
+  skipped: { label: 'Skipped', Icon: SkipForward, tone: 'border-ink-700 text-fog' },
   completed: { label: 'Solved', Icon: CheckCircle, tone: 'border-bone/40 text-bone' },
 }
 
@@ -29,7 +30,7 @@ function useFirstTimeOnly(key) {
 }
 
 function FinalRow({ status, n, startedAt }) {
-  const { label, Icon, tone } = STATUS[status]
+  const { label, Icon, tone } = STATUS[status] ?? STATUS.locked // an unknown status must never blank the page
   const animate = useFirstTimeOnly(`final-unveiled-${startedAt}`)
   return (
     <li className="rise grid grid-cols-[2.5rem_1fr] gap-4" style={{ '--i': n - 1 }}>
@@ -71,8 +72,8 @@ export default function Hub() {
       <ol className="mt-6">
         {CHECKPOINTS.map((c, idx) => {
           const { status } = state.checkpoints[c.id]
-          const { label, Icon, tone } = STATUS[status]
-          const named = status === 'in_progress' || status === 'completed' // name stays hidden until the tag is scanned
+          const { label, Icon, tone } = STATUS[status] ?? STATUS.locked // an unknown status must never blank the page
+          const named = status === 'in_progress' || status === 'completed' || status === 'skipped' // name stays hidden until the tag is scanned
           return (
             <li key={c.id} className="rise grid grid-cols-[2.5rem_1fr] gap-4" style={{ '--i': idx }}>
               <div className="flex flex-col items-center">
