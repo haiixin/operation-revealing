@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "hash-code": "node scripts/hash-code.mjs",
     "generate-tokens": "node scripts/generate-tokens.mjs",
+    "generate-qr": "node scripts/generate-qr.mjs",
     "set-decoder": "node scripts/set-decoder.mjs",
     "test": "node --test \"src/game/*.test.js\" \"supabase/**/*.test.js\""
   },
@@ -25,6 +26,7 @@
     "@electric-sql/pglite": "^0.5.10",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.2",
+    "qrcode": "^1.5.4",
     "tailwindcss": "^4.3.3",
     "vite": "^8.3.4"
   }

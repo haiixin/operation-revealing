@@ -19,3 +19,4 @@ backup*.sql
 nfc-tokens*
 checkpoint-tokens*
 secrets/
+qr-codes/
