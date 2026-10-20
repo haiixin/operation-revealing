@@ -1,6 +1,7 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CheckCircle, Fingerprint, Lock, MagnifyingGlass, MapPin } from '@phosphor-icons/react'
-import { Button, Note, Stopwatch } from '../components/ui.jsx'
+import { Button, Stopwatch, TypedText } from '../components/ui.jsx'
 import { useGame } from '../game/GameContext.jsx'
 import { useAuth } from '../auth/PlayerAuth.jsx'
 import { CHECKPOINTS, FINAL_DESTINATION } from '../config/checkpoints.js'
@@ -15,8 +16,21 @@ const STATUS = {
 // Julian's is the last row of the case file, but it is a destination, not a scanned checkpoint.
 const FINAL_STATUS = { ready_for_reveal: 'available', finished: 'completed' }
 
-function FinalRow({ status, n }) {
+// The unveil animation plays once per game on this device; afterwards the location is simply shown.
+// shortcut: remembered in localStorage, so a new device or cleared site data replays it; store it in the database if that matters.
+function useFirstTimeOnly(key) {
+  const [first] = useState(() => {
+    try { return !localStorage.getItem(key) } catch { return true }
+  })
+  useEffect(() => {
+    try { localStorage.setItem(key, '1') } catch { /* private mode: it just replays next time */ }
+  }, [key])
+  return first
+}
+
+function FinalRow({ status, n, startedAt }) {
   const { label, Icon, tone } = STATUS[status]
+  const animate = useFirstTimeOnly(`final-unveiled-${startedAt}`)
   return (
     <li className="rise grid grid-cols-[2.5rem_1fr] gap-4" style={{ '--i': n - 1 }}>
       <span className={`grid size-10 place-items-center rounded-md border ${tone}`}>
@@ -28,12 +42,12 @@ function FinalRow({ status, n }) {
           <span role="img" aria-label="Location redacted" className="mt-2 block h-6 w-44 rounded-md bg-ink-700" />
         ) : (
           <>
-            <p className="mt-3 border-l-2 border-blood pl-3 leading-relaxed">“{FINAL_DESTINATION.riddle}”</p>
-            {/* Typed slowly when the case file opens, so the location feels unveiled. */}
-            <div className="mt-3">
-              <Note icon={MapPin} title="Location unveiled" charMs={90}>{`${FINAL_DESTINATION.name}: ${FINAL_DESTINATION.hint}`}</Note>
-            </div>
-            <Button to="/final" className="mt-4">Go to the final destination</Button>
+            <h2 className="mt-1 text-xl font-semibold">
+              <TypedText charMs={animate ? 140 : 0}>{FINAL_DESTINATION.name}</TypedText>
+            </h2>
+            {status === 'available' && (
+              <p className="mt-3 border-l-2 border-blood pl-3 leading-relaxed">“{FINAL_DESTINATION.riddle}”</p>
+            )}
           </>
         )}
       </div>
@@ -91,7 +105,7 @@ export default function Hub() {
             </li>
           )
         })}
-        <FinalRow status={finalStatus} n={total} />
+        <FinalRow status={finalStatus} n={total} startedAt={state.startedAt} />
       </ol>
 
       {import.meta.env.DEV && (

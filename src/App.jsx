@@ -5,7 +5,6 @@ import Briefing from './pages/Briefing.jsx'
 import Hub from './pages/Hub.jsx'
 import Scan from './pages/Scan.jsx'
 import Checkpoint from './pages/Checkpoint.jsx'
-import Final from './pages/Final.jsx'
 import AdminGate from './auth/AdminGate.jsx'
 import AdminLogin from './pages/AdminLogin.jsx'
 import AdminHome from './pages/AdminHome.jsx'
@@ -29,7 +28,6 @@ export default function App() {
       <Route path="/hub" element={<Protected><Hub /></Protected>} />
       <Route path="/scan/:token" element={<Protected><Scan /></Protected>} />
       <Route path="/checkpoint/:id" element={<Protected><Checkpoint /></Protected>} />
-      <Route path="/final" element={<Protected><Final /></Protected>} />
       <Route path="/admin/login" element={<AdminLogin />} />
       <Route path="/admin" element={<AdminGate />}>
         <Route index element={<AdminHome />} />
