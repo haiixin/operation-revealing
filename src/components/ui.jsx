@@ -30,7 +30,7 @@ function useTypewriter(i, text, charMs = CHAR_MS) {
   const [count, setCount] = useState(0)
   useEffect(() => {
     if (!shown) return
-    if (text == null || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (text == null || charMs === 0 || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setCount(Infinity)
       done()
       return
@@ -65,6 +65,13 @@ function Typed({ text, typed, rest }) {
       </span>
     </>
   )
+}
+
+// Typed plain text for use inside other markup, outside a Screen's sequence. charMs={0} shows it at once.
+export function TypedText({ children, charMs }) {
+  const text = plainText(children) ?? ''
+  const [, typed, rest] = useTypewriter(1, text, charMs)
+  return <Typed text={text} typed={typed} rest={rest} />
 }
 
 // Replaceable placeholder mascot (final art TBD). Swap the icon badge for an <img> later.
