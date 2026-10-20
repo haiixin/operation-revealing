@@ -46,20 +46,20 @@
 - [x] Implement 3×3 CAPTCHA (placeholder photos; migration `20261018000200` written + tested, not yet applied)
 - [x] Implement ranked identity guesses (migration `20261019000200` written + tested, not yet applied)
 - [x] Store guesses in Supabase
-- [ ] Implement final destination screen
+- [x] Implement final destination (no separate screen: the case file's last row unveils Julian's)
 
 **Acceptance criteria:** The complete game is playable end-to-end.
 
 ## Milestone 5: Admin dashboard
 
-- [ ] Display player's current checkpoint
-- [ ] Display checkpoint statuses
-- [ ] Display arrival/completion timestamps
-- [ ] Display final guesses
-- [ ] Implement realtime updates
-- [ ] Implement manual checkpoint unlock
-- [ ] Implement challenge reset
-- [ ] Implement mark-as-finished control
+- [x] Display player's current checkpoint
+- [x] Display checkpoint statuses
+- [x] Display arrival/completion timestamps
+- [x] Display final guesses
+- [x] Implement realtime updates (migration `20261020000100` written + tested, not yet applied)
+- [x] Implement manual checkpoint unlock
+- [x] Implement challenge reset
+- [x] Implement mark-as-finished control
 
 **Acceptance criteria:** The Big can monitor and recover the experience without directly editing the database.
 

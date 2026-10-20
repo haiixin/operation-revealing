@@ -1,12 +1,176 @@
-import { Button, Screen } from '../components/ui.jsx'
+import { useCallback, useEffect, useState } from 'react'
+import { DotsThreeVertical } from '@phosphor-icons/react'
+import { Button } from '../components/ui.jsx'
 import { adminSupabase } from '../lib/supabase.js'
+import { CHECKPOINTS, FINAL_DESTINATION } from '../config/checkpoints.js'
 
-// Placeholder behind AdminGate. The real dashboard is Milestone 5.
-export default function AdminHome() {
+const TABLES = ['players', 'player_progress', 'big_guesses', 'game_events']
+const STATUS_LABEL = { locked: 'Locked', available: 'Available', in_progress: 'In progress', completed: 'Completed', skipped: 'Skipped' }
+const GAME_LABEL = { not_started: 'Not started', active: 'Active', ready_for_reveal: 'Ready for the reveal', finished: 'Finished' }
+const SEGMENT = { locked: 'bg-ink-700', available: 'bg-blood/50', in_progress: 'bg-blood', completed: 'bg-bone', skipped: 'bg-fog/40' }
+const FINAL_SEGMENT = { ready_for_reveal: SEGMENT.in_progress, finished: SEGMENT.completed }
+const FINAL_LABEL = { ready_for_reveal: 'Open: waiting for the reveal', finished: 'Revealed' }
+// One plain sentence per logged event; unknown types fall back to the raw name.
+function describe({ event_type: type, details, checkpoint }) {
+  const stop = checkpoint ? cpName(checkpoint.sequence_order) : 'a checkpoint'
+  switch (type) {
+    case 'checkpoint_scanned': return `The player scanned the tag at ${stop} and started its challenge.`
+    case 'challenge_completed': return `The player completed the challenge at ${stop}.`
+    case 'answer_rejected': return `The player gave a wrong answer at ${stop}.`
+    case 'guess_submitted': return `The player submitted ${details?.count ?? 'their'} ranked guesses for who their Big is.`
+    case 'admin_override': {
+      const did = { unlock: `unlocked ${stop} for the player, skipping the tag scan${details?.skipped ? ` and skipping ${details?.skipped} earlier stop${details?.skipped > 1 ? 's' : ''}` : ''}`, reset: `reset ${stop} and everything after it`, finish: 'marked the game finished' }[details?.action]
+      return `An admin ${did ?? 'made a manual change'}.`
+    }
+    default: return type
+  }
+}
+const cpName = (order) => CHECKPOINTS.find((c) => c.id === order)?.name ?? `Checkpoint ${order}`
+const time = (t) => (t ? new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }) : '—')
+
+// Loads everything the dashboard shows and reloads it whenever any of the tables changes (Supabase Realtime).
+// shortcut: refetches all four tables on every change instead of patching state; fine for one player, revisit for many.
+function useDashboard() {
+  const [data, setData] = useState(null)
+  const [error, setError] = useState(false)
+
+  const load = useCallback(async () => {
+    const [players, progress, guesses, events] = await Promise.all([
+      adminSupabase.from('players').select('id, name, game_status, current_checkpoint_order, started_at, finished_at').order('created_at'),
+      adminSupabase.from('player_progress').select('player_id, status, arrived_at, completed_at, checkpoint:checkpoints(sequence_order)'),
+      adminSupabase.from('big_guesses').select('player_id, rank, guessed_name').order('rank'),
+      adminSupabase.from('game_events').select('id, player_id, event_type, details, created_at, checkpoint:checkpoints(sequence_order)').order('created_at', { ascending: false }).limit(60),
+    ])
+    if ([players, progress, guesses, events].some((r) => r.error)) return setError(true)
+    setError(false)
+    setData({ players: players.data, progress: progress.data, guesses: guesses.data, events: events.data })
+  }, [])
+
+  useEffect(() => {
+    load()
+    const channel = adminSupabase.channel('admin-dashboard')
+    for (const table of TABLES) channel.on('postgres_changes', { event: '*', schema: 'public', table }, load)
+    channel.subscribe()
+    return () => { adminSupabase.removeChannel(channel) }
+  }, [load])
+
+  return { data, error, reload: load }
+}
+
+function PlayerCard({ player, progress, guesses, events, reload }) {
+  const [armed, setArmed] = useState(false) // "Mark finished" waiting for its second tap
+  const [menu, setMenu] = useState(null) // order of the checkpoint whose ⋮ menu is open
+  const [message, setMessage] = useState('')
+  const rows = progress.filter((p) => p.player_id === player.id).sort((a, b) => a.checkpoint.sequence_order - b.checkpoint.sequence_order)
+  const solved = rows.filter((r) => r.status === 'completed').length
+
+  async function act(fn, args) {
+    setArmed(false)
+    setMenu(null)
+    const { data, error } = await adminSupabase.rpc(fn, args)
+    setMessage(error || !data?.ok ? `Couldn't do that (${error?.message ?? data?.reason}).` : '')
+    reload()
+  }
+  const item = 'min-h-11 rounded-md px-3 text-left text-sm font-semibold hover:bg-ink-700'
+  const btn = 'min-h-11 rounded-md border border-ink-700 px-3 text-sm font-semibold'
+
   return (
-    <Screen title="Admin">
-      <p className="leading-relaxed text-fog">Signed in. The dashboard arrives in Milestone 5.</p>
+    <section className="rounded-md border border-ink-700 bg-ink-900 p-4">
+      <h2 className="text-xl font-bold">{player.name}</h2>
+      <p className="mt-1 text-fog">
+        {GAME_LABEL[player.game_status]}
+        {player.current_checkpoint_order && ` · now at ${cpName(player.current_checkpoint_order)}`}
+      </p>
+      <p className="font-mono text-sm text-fog">Started {time(player.started_at)}{player.finished_at && ` · finished ${time(player.finished_at)}`}</p>
+
+      <ol className="mt-4">
+        {rows.map(({ checkpoint: { sequence_order: n }, status, arrived_at, completed_at }) => (
+          <li key={n} className="relative flex items-start gap-3">
+            {/* Vertical progress rail: the node shows this stop's status, the line below turns bone once it is solved. */}
+            <div className="flex flex-col items-center self-stretch pt-1.5" aria-hidden="true">
+              <span className={`size-3 rounded-full ${SEGMENT[status]}`} />
+              <span className={`mt-1 w-0.5 flex-1 ${status === 'completed' ? 'bg-bone' : 'bg-ink-700'}`} />
+            </div>
+            <div className="min-w-0 flex-1 pb-4">
+              <p className="font-semibold">{n}. {cpName(n)} <span className="font-normal text-fog">· {STATUS_LABEL[status]}</span></p>
+              <p className="font-mono text-xs text-fog">
+                {arrived_at ? `Arrived ${time(arrived_at)}` : 'Not arrived'}{completed_at && ` · Completed ${time(completed_at)}`}
+              </p>
+              {n === 4 && guesses.length > 0 && (
+                <>
+                  <p className="mt-2 text-sm font-semibold">Ranked guesses</p>
+                  <ol className="list-decimal pl-6">{guesses.map((g) => <li key={g.rank}>{g.guessed_name}</li>)}</ol>
+                </>
+              )}
+            </div>
+            <button
+              aria-label={`Actions for ${cpName(n)}`}
+              aria-expanded={menu === n}
+              onClick={() => setMenu(menu === n ? null : n)}
+              className="grid size-11 shrink-0 place-items-center rounded-md border border-ink-700"
+            >
+              <DotsThreeVertical size={22} weight="bold" aria-hidden="true" />
+            </button>
+            {menu === n && (
+              <>
+              <div aria-hidden="true" className="fixed inset-0 z-0" onClick={() => setMenu(null)} /> {/* click outside to close */}
+              <div className="absolute right-0 top-14 z-10 flex min-w-48 flex-col rounded-md border border-ink-700 bg-ink-800 p-1 shadow-lg">
+                {status === 'locked' || status === 'available' ? (
+                  <button className={item} onClick={() => act('admin_unlock', { p_player: player.id, p_order: n })}>Unlock</button>
+                ) : (
+                  <button className={item} onClick={() => act('admin_reset', { p_player: player.id, p_order: n })}>Reset</button>
+                )}
+              </div>
+              </>
+            )}
+          </li>
+        ))}
+        <li className="flex items-center gap-3">
+          <span aria-hidden="true" className={`size-3 rounded-full ${FINAL_SEGMENT[player.game_status] ?? SEGMENT.locked}`} />
+          <p className="font-semibold">{FINAL_DESTINATION.name} <span className="font-normal text-fog">· {FINAL_LABEL[player.game_status] ?? 'Locked'}</span></p>
+        </li>
+      </ol>
+      <p className="mt-2 font-mono text-xs text-fog">{solved} of {rows.length} checkpoints solved</p>
+
+      <h3 className="mt-5 font-semibold">Recent activity</h3>
+      <ul className="font-mono text-xs text-fog">
+        {events.slice(0, 10).map((e) => (
+          <li key={e.id}>{time(e.created_at)} · {describe(e)}</li>
+        ))}
+      </ul>
+
+      {player.game_status === 'finished' ? null : (
+        <button
+          className={`${btn} mt-5 w-full ${armed ? 'border-blood text-blood-text' : ''}`}
+          disabled={player.game_status !== 'ready_for_reveal'}
+          onClick={() => (armed ? act('admin_finish', { p_player: player.id }) : setArmed(true))}
+        >
+          {armed ? 'Tap again to mark finished' : player.game_status === 'ready_for_reveal' ? 'Mark game finished' : 'Not ready for the reveal yet'}
+        </button>
+      )}
+      <p role="status" className="mt-2 min-h-6 text-blood-text">{message}</p>
+    </section>
+  )
+}
+
+export default function AdminHome() {
+  const { data, error, reload } = useDashboard()
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-6 px-4 pb-10 pt-8">
+      <h1 className="text-3xl font-bold tracking-tight">Admin</h1>
+      {error && <p role="alert" className="text-blood-text">Couldn't load the case data. Check your connection.</p>}
+      {data && !data.players.length && <p className="text-fog">No players yet.</p>}
+      {data?.players.map((p) => (
+        <PlayerCard
+          key={p.id}
+          player={p}
+          progress={data.progress}
+          guesses={data.guesses.filter((g) => g.player_id === p.id)}
+          events={data.events.filter((e) => e.player_id === p.id)}
+          reload={reload}
+        />
+      ))}
       <Button variant="ghost" onClick={() => adminSupabase.auth.signOut()}>Sign out</Button>
-    </Screen>
+    </main>
   )
 }
