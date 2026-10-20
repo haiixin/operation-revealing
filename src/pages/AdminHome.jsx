@@ -133,19 +133,22 @@ function PlayerCard({ player, progress, guesses, events, reload }) {
       <p className="mt-2 font-mono text-xs text-fog">{solved} of {rows.length} checkpoints solved</p>
 
       <h3 className="mt-5 font-semibold">Recent activity</h3>
-      <ul className="font-mono text-xs text-fog">
+      {events.length === 0 && <p className="mt-2 text-fog">Nothing yet.</p>}
+      <ul className="mt-2 flex flex-col divide-y divide-ink-700">
         {events.slice(0, 10).map((e) => (
-          <li key={e.id}>{time(e.created_at)} · {describe(e)}</li>
+          <li key={e.id} className="py-3 first:pt-0">
+            <p className="leading-relaxed">{describe(e)}</p>
+            <p className="mt-0.5 font-mono text-xs text-fog">{time(e.created_at)}</p>
+          </li>
         ))}
       </ul>
 
-      {player.game_status === 'finished' ? null : (
+      {player.game_status === 'ready_for_reveal' && (
         <button
           className={`${btn} mt-5 w-full ${armed ? 'border-blood text-blood-text' : ''}`}
-          disabled={player.game_status !== 'ready_for_reveal'}
           onClick={() => (armed ? act('admin_finish', { p_player: player.id }) : setArmed(true))}
         >
-          {armed ? 'Tap again to mark finished' : player.game_status === 'ready_for_reveal' ? 'Mark game finished' : 'Not ready for the reveal yet'}
+          {armed ? 'Tap again to mark finished' : 'Mark game finished'}
         </button>
       )}
       <p role="status" className="mt-2 min-h-6 text-blood-text">{message}</p>
