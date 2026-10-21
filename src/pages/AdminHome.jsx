@@ -6,7 +6,6 @@ import { CHECKPOINTS, FINAL_DESTINATION } from '../config/checkpoints.js'
 
 const TABLES = ['players', 'player_progress', 'big_guesses', 'game_events']
 const STATUS_LABEL = { locked: 'Locked', available: 'Available', in_progress: 'In progress', completed: 'Completed', skipped: 'Skipped' }
-const GAME_LABEL = { not_started: 'Not started', active: 'Active', ready_for_reveal: 'Ready for the reveal', finished: 'Finished' }
 const SEGMENT = { locked: 'bg-ink-700', available: 'bg-blood/50', in_progress: 'bg-blood', completed: 'bg-bone', skipped: 'bg-fog/40' }
 const FINAL_SEGMENT = { ready_for_reveal: SEGMENT.in_progress, finished: SEGMENT.completed }
 const FINAL_LABEL = { ready_for_reveal: 'Open: waiting for the reveal', finished: 'Revealed' }
@@ -26,7 +25,7 @@ function describe({ event_type: type, details, checkpoint }) {
   }
 }
 const cpName = (order) => CHECKPOINTS.find((c) => c.id === order)?.name ?? `Checkpoint ${order}`
-const time = (t) => (t ? new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }) : '—')
+const time = (t) => (t ? new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—')
 
 // Loads everything the dashboard shows and reloads it whenever any of the tables changes (Supabase Realtime).
 // shortcut: refetches all four tables on every change instead of patching state; fine for one player, revisit for many.
@@ -67,7 +66,6 @@ function PlayerCard({ player, label, progress, guesses, events, reload }) {
   const [menu, setMenu] = useState(null) // order of the checkpoint whose ⋮ menu is open
   const [message, setMessage] = useState('')
   const rows = progress.filter((p) => p.player_id === player.id).sort((a, b) => a.checkpoint.sequence_order - b.checkpoint.sequence_order)
-  const solved = rows.filter((r) => r.status === 'completed').length
 
   async function act(fn, args) {
     setArmed(false)
@@ -87,16 +85,12 @@ function PlayerCard({ player, label, progress, guesses, events, reload }) {
       {/* No sign-in account yet = the code hasn't been redeemed, so there is no game status to show. */}
       {player.auth_user_id && (
         <>
-        <p className="mt-1 text-fog">
-          {GAME_LABEL[player.game_status]}
-          {player.current_checkpoint_order && ` · now at ${cpName(player.current_checkpoint_order)}`}
-        </p>
-        <p className="font-mono text-sm text-fog">Started {time(player.started_at)}{player.finished_at && ` · finished ${time(player.finished_at)}`}</p>
+        <p className="mt-1 font-mono text-sm text-fog">Started {time(player.started_at)}{player.finished_at && ` · finished ${time(player.finished_at)}`}</p>
         </>
       )}
 
       <ol className="mt-4">
-        {rows.map(({ checkpoint: { sequence_order: n }, status, arrived_at, completed_at }) => (
+        {rows.map(({ checkpoint: { sequence_order: n }, status, arrived_at }) => (
           <li key={n} className="relative flex items-start gap-3">
             {/* Vertical progress rail: the node shows this stop's status, the line below turns bone once it is solved. */}
             <div className="flex flex-col items-center self-stretch pt-1.5" aria-hidden="true">
@@ -106,7 +100,7 @@ function PlayerCard({ player, label, progress, guesses, events, reload }) {
             <div className="min-w-0 flex-1 pb-4">
               <p className="font-semibold">{n}. {cpName(n)} <span className="font-normal text-fog">· {STATUS_LABEL[status]}</span></p>
               <p className="font-mono text-xs text-fog">
-                {arrived_at ? `Arrived ${time(arrived_at)}` : 'Not arrived'}{completed_at && ` · Completed ${time(completed_at)}`}
+                {arrived_at ? `Arrived ${time(arrived_at)}` : 'Not arrived'}
               </p>
               {n === 4 && guesses.length > 0 && (
                 <>
@@ -144,7 +138,6 @@ function PlayerCard({ player, label, progress, guesses, events, reload }) {
           </li>
         )}
       </ol>
-      {player.auth_user_id && <p className="mt-2 font-mono text-xs text-fog">{solved} of {rows.length} checkpoints solved</p>}
 
       {player.auth_user_id && (
         <>

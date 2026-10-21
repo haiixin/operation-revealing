@@ -9,13 +9,13 @@ export const CHECKPOINTS = [
   {
     id: 2,
     name: 'Recreation Center',
-    riddle: 'Next, head where Mustangs lift, swim, and sweat. Bring your best human face.',
+    riddle: "Let's get moving! Better stretch for the next location. Some come to escape their assignments, others come to escape their thoughts. Iron moves, hearts race, and the only thing heavier than the weights is tomorrow's soreness.",
     clue: "You've seen me before.",
   },
   {
     id: 3,
     name: 'UU Mustang Statue',
-    riddle: 'A bronze horse guards the Union. Go give it a proper greeting.',
+    riddle: "Sometimes, it’s not about reward, but the journey and the friends we made along the way. In this case, it is 100% about the reward 🤑 (you’re here to figure out your big, right?). In a place where paths cross and students gather, one Mustang stands apart from the herd. Though it has never taken a step, it has witnessed countless journeys. — That was really cringe; can you tell I got this riddle from ChatGPT?",
     clue: 'Your big likes boba.',
   },
   {
@@ -27,7 +27,7 @@ export const CHECKPOINTS = [
 ]
 
 export const FINAL_DESTINATION = {
-  name: "Julian's",
+  name: "Kennedy Library Julian's",
   hint: 'Near Kennedy Library',
   riddle:
     "It’s been all fun and games, litto, but it’s time to lock back in! Where students gather with hopes of productivity, only to find themselves racing against deadlines. Surrounded by books and glowing screens, caffeine fuels the endless battle against procrastination. With a familiar café named after a certain university president nearby, the lights stay on around the clock, welcoming both the dedicated and the easily distracted.",
