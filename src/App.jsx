@@ -17,7 +17,8 @@ function Protected({ children }) {
   const game = useGame()
   const { pathname } = useLocation()
   if (auth.loading || game.loading) return null
-  return auth.session && game.state ? children : <Navigate to="/" replace state={{ from: pathname }} />
+  // A player without a name still has to introduce themselves on the welcome screen.
+  return auth.session && game.state?.name ? children : <Navigate to="/" replace state={{ from: pathname }} />
 }
 
 export default function App() {

@@ -70,3 +70,27 @@ test('reset reopens that checkpoint, locks later ones, and clears guesses; finis
   assert.deepEqual(p, { game_status: 'active', o: 3, finished_at: null })
   assert.equal((await rows(`select count(*)::int n from public.game_events where event_type = 'admin_override'`))[0].n, 5)
 })
+
+test('admin creates a Little with an access code; bad and duplicate codes are refused', async () => {
+  const create = (code, label) => call(ADMIN, 'public.admin_create_player($1, $2)', code, label)
+  assert.equal((await create('short', 'x')).reason, 'code_too_short')
+  assert.equal((await call(A, 'public.admin_create_player($1, $2)', 'long-enough-code', 'x')).reason, 'not_admin')
+  assert.equal((await create('  Secret-Code-1 ', 'Sam')).ok, true)
+  assert.equal((await create('secret-code-1', 'Again')).reason, 'code_taken') // same after trim + lowercase
+  const [row] = await rows(`select c.code_hash = encode(sha256(convert_to('secret-code-1', 'UTF8')), 'hex') as hashed, c.label, p.name
+    from public.access_codes c join public.players p on p.id = c.player_id`)
+  assert.deepEqual(row, { hashed: true, label: 'Sam', name: null })
+})
+
+test('admin deletes a Little with all their data and sign-in; non-admins cannot', async () => {
+  const [{ id }] = await rows(`select p.id from public.players p join public.access_codes c on c.player_id = p.id where c.label = 'Sam'`)
+  assert.equal((await call(A, 'public.admin_delete_player($1)', id)).reason, 'not_admin')
+  assert.equal((await call(ADMIN, 'public.admin_delete_player($1)', P)).ok, true) // Player A: has progress, events, auth user
+  assert.equal((await call(ADMIN, 'public.admin_delete_player($1)', P)).reason, 'unknown_player')
+  assert.equal((await rows('select count(*)::int n from public.player_progress where player_id = $1', [P]))[0].n, 0)
+  assert.equal((await rows('select count(*)::int n from public.game_events where player_id = $1', [P]))[0].n, 0)
+  assert.equal((await rows('select count(*)::int n from auth.users where id = $1', [A]))[0].n, 0)
+  assert.equal((await rows('select count(*)::int n from auth.users where id = $1', [ADMIN]))[0].n, 1)
+  assert.equal((await call(ADMIN, 'public.admin_delete_player($1)', id)).ok, true) // Sam: the code goes too
+  assert.equal((await rows('select count(*)::int n from public.access_codes'))[0].n, 0)
+})

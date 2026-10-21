@@ -16,14 +16,45 @@ function Title() {
   )
 }
 
-export default function Welcome() {
-  const { state, loading: gameLoading, refresh } = useGame()
-  const [name, setName] = useState('')
-  const [code, setCode] = useState('')
-  const [askName, setAskName] = useState(false) // intro first, then the sign-in form
+// Second step for a brand-new player: the name they type here is the one saved to their player record.
+function NameStep({ from }) {
+  const { setName } = useGame()
+  const [name, setNameInput] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const { loading: authLoading, configured, redeem } = useAuth()
+  const navigate = useNavigate()
+
+  async function submit(e) {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    const result = await setName(name)
+    if (result.ok) return navigate(from ?? '/briefing')
+    setError(result.reason === 'invalid_name' ? 'Give me a name between 1 and 60 characters.' : 'Something went wrong. Try again in a moment.')
+    setBusy(false)
+  }
+
+  return (
+    <Screen key="name">
+      <Title />
+      <Mascot i={1}>The code checks out. Before I open the file: what should I call you?</Mascot>
+      <form className="rise flex flex-col gap-2" onSubmit={submit}>
+        <label htmlFor="name" className="font-semibold">Your name, detective</label>
+        <input id="name" required value={name} onChange={(e) => setNameInput(e.target.value)} autoComplete="given-name" maxLength={60} className={INPUT} />
+        <Button type="submit" className="mt-3" disabled={busy}>Continue</Button>
+        <p role="status" className="min-h-6 text-blood-text">{error}</p>
+      </form>
+    </Screen>
+  )
+}
+
+export default function Welcome() {
+  const { state, loading: gameLoading, refresh } = useGame()
+  const [code, setCode] = useState('')
+  const [showForm, setShowForm] = useState(false) // intro first, then the sign-in form
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const { loading: authLoading, configured, redeem, signOut } = useAuth()
   const navigate = useNavigate()
   const from = useLocation().state?.from // where an unauthenticated visitor was headed, e.g. a scanned tag
 
@@ -35,10 +66,12 @@ export default function Welcome() {
     try {
       let current = state
       if (!current) {
-        await redeem(code, name.trim())
+        await redeem(code)
         current = await refresh()
         if (!current) throw new Error('Something went wrong. Try again in a moment.')
       }
+      setBusy(false)
+      if (!current.name) return // a new player: the name step takes over now that state is loaded
       navigate(from ?? (current.gameStatus === 'not_started' ? '/briefing' : '/hub'))
     } catch (err) {
       setError(err.message)
@@ -48,6 +81,8 @@ export default function Welcome() {
 
   if (authLoading || gameLoading) return null
 
+  if (state && !state.name) return <NameStep from={from} />
+
   if (state && state.gameStatus !== 'not_started') {
     return (
       <Screen key="returning">
@@ -56,6 +91,8 @@ export default function Welcome() {
         <Delayed i={2}>
           <div className="flex flex-col gap-3">
             <Button to="/hub">Continue investigation</Button>
+            {/* The session is remembered on this device, so a different player needs a way to enter their own code. */}
+            <Button variant="ghost" onClick={signOut}>Not {state.name ?? 'you'}? Use a different access code</Button>
           </div>
         </Delayed>
       </Screen>
@@ -66,15 +103,9 @@ export default function Welcome() {
     <Screen key="new">
       <Title />
       <Mascot i={1}>Somebody on campus is your Big. I've seen the file and I'm saying nothing. Shall we begin?</Mascot>
-      {!askName && <DelayedButton i={2} onClick={() => setAskName(true)}>Next</DelayedButton>}
-      {askName && (
+      {!showForm && <DelayedButton i={2} onClick={() => setShowForm(true)}>Next</DelayedButton>}
+      {showForm && (
         <form className="rise flex flex-col gap-2" onSubmit={submit}>
-          {!state && (
-            <>
-              <label htmlFor="name" className="font-semibold">Your name, detective</label>
-              <input id="name" required value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" maxLength={60} className={INPUT} />
-            </>
-          )}
           {!state && (
             <>
               <label htmlFor="code" className="mt-2 font-semibold">Access code</label>
@@ -82,6 +113,7 @@ export default function Welcome() {
             </>
           )}
           <Button type="submit" className="mt-3" disabled={busy || !configured}>Open the case</Button>
+          {state && <Button variant="ghost" onClick={signOut}>Use a different access code</Button>}
           <p role="status" className="min-h-6 text-blood-text">{!configured ? 'The case file server is not configured.' : error}</p>
         </form>
       )}
