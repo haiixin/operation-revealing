@@ -20,12 +20,6 @@ export async function codeMatches(code, expectedHex) {
   return diff === 0
 }
 
-// Player names are required and shown to the admin; keep them short and non-blank.
-export const cleanName = (name) => {
-  const n = String(name ?? '').trim()
-  return n.length > 0 && n.length <= 60 ? n : null
-}
-
 // Facts that are safe to log when a code is rejected. They describe the shape of the secret and the submitted
 // code (lengths, stray whitespace) but never contain either value or any part of a hash.
 export function describeSecret(value) {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { DotsThreeVertical } from '@phosphor-icons/react'
 import { Button } from '../components/ui.jsx'
 import { adminSupabase } from '../lib/supabase.js'
@@ -35,15 +35,19 @@ function useDashboard() {
   const [error, setError] = useState(false)
 
   const load = useCallback(async () => {
-    const [players, progress, guesses, events] = await Promise.all([
-      adminSupabase.from('players').select('id, name, game_status, current_checkpoint_order, started_at, finished_at').order('created_at'),
+    const [players, progress, guesses, events, codes] = await Promise.all([
+      adminSupabase.from('players').select('id, name, auth_user_id, game_status, current_checkpoint_order, started_at, finished_at').order('created_at'),
       adminSupabase.from('player_progress').select('player_id, status, arrived_at, completed_at, checkpoint:checkpoints(sequence_order)'),
       adminSupabase.from('big_guesses').select('player_id, rank, guessed_name').order('rank'),
       adminSupabase.from('game_events').select('id, player_id, event_type, details, created_at, checkpoint:checkpoints(sequence_order)').order('created_at', { ascending: false }).limit(60),
+      adminSupabase.from('access_codes').select('player_id, label'), // the label holds the code the admin typed (hashed copy is what gates login)
     ])
-    if ([players, progress, guesses, events].some((r) => r.error)) return setError(true)
+    if ([players, progress, guesses, events, codes].some((r) => r.error)) return setError(true)
     setError(false)
-    setData({ players: players.data, progress: progress.data, guesses: guesses.data, events: events.data })
+    setData({
+      players: players.data, progress: progress.data, guesses: guesses.data, events: events.data,
+      labels: Object.fromEntries(codes.data.map((c) => [c.player_id, c.label])),
+    })
   }, [])
 
   useEffect(() => {
@@ -57,8 +61,9 @@ function useDashboard() {
   return { data, error, reload: load }
 }
 
-function PlayerCard({ player, progress, guesses, events, reload }) {
+function PlayerCard({ player, label, progress, guesses, events, reload }) {
   const [armed, setArmed] = useState(false) // "Mark finished" waiting for its second tap
+  const deleteDialog = useRef(null) // native modal <dialog>: focus trap, Esc and backdrop come free
   const [menu, setMenu] = useState(null) // order of the checkpoint whose ⋮ menu is open
   const [message, setMessage] = useState('')
   const rows = progress.filter((p) => p.player_id === player.id).sort((a, b) => a.checkpoint.sequence_order - b.checkpoint.sequence_order)
@@ -66,6 +71,7 @@ function PlayerCard({ player, progress, guesses, events, reload }) {
 
   async function act(fn, args) {
     setArmed(false)
+    deleteDialog.current?.close()
     setMenu(null)
     const { data, error } = await adminSupabase.rpc(fn, args)
     setMessage(error || !data?.ok ? `Couldn't do that (${error?.message ?? data?.reason}).` : '')
@@ -76,12 +82,18 @@ function PlayerCard({ player, progress, guesses, events, reload }) {
 
   return (
     <section className="rounded-md border border-ink-700 bg-ink-900 p-4">
-      <h2 className="text-xl font-bold">{player.name}</h2>
-      <p className="mt-1 text-fog">
-        {GAME_LABEL[player.game_status]}
-        {player.current_checkpoint_order && ` · now at ${cpName(player.current_checkpoint_order)}`}
-      </p>
-      <p className="font-mono text-sm text-fog">Started {time(player.started_at)}{player.finished_at && ` · finished ${time(player.finished_at)}`}</p>
+      <h2 className="text-xl font-bold">{player.name ?? <span className="text-fog">Name not entered yet</span>}</h2>
+      {label && <p className="font-mono text-sm text-fog">Access code: {label}</p>}
+      {/* No sign-in account yet = the code hasn't been redeemed, so there is no game status to show. */}
+      {player.auth_user_id && (
+        <>
+        <p className="mt-1 text-fog">
+          {GAME_LABEL[player.game_status]}
+          {player.current_checkpoint_order && ` · now at ${cpName(player.current_checkpoint_order)}`}
+        </p>
+        <p className="font-mono text-sm text-fog">Started {time(player.started_at)}{player.finished_at && ` · finished ${time(player.finished_at)}`}</p>
+        </>
+      )}
 
       <ol className="mt-4">
         {rows.map(({ checkpoint: { sequence_order: n }, status, arrived_at, completed_at }) => (
@@ -125,23 +137,29 @@ function PlayerCard({ player, progress, guesses, events, reload }) {
             )}
           </li>
         ))}
-        <li className="flex items-center gap-3">
-          <span aria-hidden="true" className={`size-3 rounded-full ${FINAL_SEGMENT[player.game_status] ?? SEGMENT.locked}`} />
-          <p className="font-semibold">{FINAL_DESTINATION.name} <span className="font-normal text-fog">· {FINAL_LABEL[player.game_status] ?? 'Locked'}</span></p>
-        </li>
-      </ol>
-      <p className="mt-2 font-mono text-xs text-fog">{solved} of {rows.length} checkpoints solved</p>
-
-      <h3 className="mt-5 font-semibold">Recent activity</h3>
-      {events.length === 0 && <p className="mt-2 text-fog">Nothing yet.</p>}
-      <ul className="mt-2 flex flex-col divide-y divide-ink-700">
-        {events.slice(0, 10).map((e) => (
-          <li key={e.id} className="py-3 first:pt-0">
-            <p className="leading-relaxed">{describe(e)}</p>
-            <p className="mt-0.5 font-mono text-xs text-fog">{time(e.created_at)}</p>
+        {player.auth_user_id && (
+          <li className="flex items-center gap-3">
+            <span aria-hidden="true" className={`size-3 rounded-full ${FINAL_SEGMENT[player.game_status] ?? SEGMENT.locked}`} />
+            <p className="font-semibold">{FINAL_DESTINATION.name} <span className="font-normal text-fog">· {FINAL_LABEL[player.game_status] ?? 'Locked'}</span></p>
           </li>
-        ))}
-      </ul>
+        )}
+      </ol>
+      {player.auth_user_id && <p className="mt-2 font-mono text-xs text-fog">{solved} of {rows.length} checkpoints solved</p>}
+
+      {player.auth_user_id && (
+        <>
+        <h3 className="mt-5 font-semibold">Recent activity</h3>
+        {events.length === 0 && <p className="mt-2 text-fog">Nothing yet.</p>}
+        <ul className="mt-2 flex flex-col divide-y divide-ink-700">
+          {events.slice(0, 10).map((e) => (
+            <li key={e.id} className="py-3 first:pt-0">
+              <p className="leading-relaxed">{describe(e)}</p>
+              <p className="mt-0.5 font-mono text-xs text-fog">{time(e.created_at)}</p>
+            </li>
+          ))}
+        </ul>
+        </>
+      )}
 
       {player.game_status === 'ready_for_reveal' && (
         <button
@@ -151,8 +169,48 @@ function PlayerCard({ player, progress, guesses, events, reload }) {
           {armed ? 'Tap again to mark finished' : 'Mark game finished'}
         </button>
       )}
-      <p role="status" className="mt-2 min-h-6 text-blood-text">{message}</p>
+      <button className={`${btn} mt-3 w-full text-fog`} onClick={() => deleteDialog.current.showModal()}>Delete player</button>
+      <dialog ref={deleteDialog} className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-md border border-ink-700 bg-ink-900 p-5 text-bone backdrop:bg-black/70">
+        <h3 className="text-lg font-bold">Delete this player?</h3>
+        <div className="mt-5 flex gap-2">
+          <button className={`${btn} flex-1`} onClick={() => deleteDialog.current.close()}>Cancel</button>
+          <button className={`${btn} flex-1 border-blood text-blood-text`} onClick={() => act('admin_delete_player', { p_player: player.id })}>Delete</button>
+        </div>
+      </dialog>
+      {message && <p role="status" className="mt-2 text-blood-text">{message}</p>}
     </section>
+  )
+}
+
+const CREATE_ERRORS = {
+  code_too_short: 'Use an access code of at least 8 characters.',
+  code_taken: 'That access code is already in use.',
+}
+
+// Creating a Little = registering their access code. They type their own name the first time they use it.
+function AddPlayer({ reload }) {
+  const [code, setCode] = useState('')
+  const [message, setMessage] = useState('')
+
+  async function submit(e) {
+    e.preventDefault()
+    const { data, error } = await adminSupabase.rpc('admin_create_player', { p_code: code, p_label: code })
+    if (error || !data?.ok) return setMessage(CREATE_ERRORS[data?.reason] ?? "Couldn't create the player. Try again.")
+    setCode('')
+    setMessage('')
+    reload()
+  }
+
+  const input = 'min-h-12 rounded-md border border-ink-700 bg-ink-900 px-3 text-bone placeholder:text-fog'
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-1 rounded-md border border-ink-700 bg-ink-900 p-3">
+      <h2 className="text-lg font-bold">Add a Little</h2>
+      <div className="flex gap-2">
+        <input id="new-code" aria-label="Access code" placeholder="Access code" required minLength={8} value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck="false" className={`${input} min-w-0 flex-1`} />
+        <div className="shrink-0"><Button type="submit" className="min-h-12!">Add</Button></div>
+      </div>
+      {message && <p role="status" className="text-sm">{message}</p>}
+    </form>
   )
 }
 
@@ -167,12 +225,14 @@ export default function AdminHome() {
         <PlayerCard
           key={p.id}
           player={p}
+          label={data.labels[p.id]}
           progress={data.progress}
           guesses={data.guesses.filter((g) => g.player_id === p.id)}
           events={data.events.filter((e) => e.player_id === p.id)}
           reload={reload}
         />
       ))}
+      <AddPlayer reload={reload} />
       <Button variant="ghost" onClick={() => adminSupabase.auth.signOut()}>Sign out</Button>
     </main>
   )

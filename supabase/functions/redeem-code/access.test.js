@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { cleanName, codeMatches, describeCode, describeSecret, hashCode } from './access.js'
+import { codeMatches, describeCode, describeSecret, hashCode } from './access.js'
 
 test('hashCode is stable and ignores case and surrounding spaces', async () => {
   const h = await hashCode('Open Sesame')
@@ -22,14 +22,6 @@ test('wrong, empty or missing codes never match', async () => {
   assert.equal(await codeMatches('open sesame', undefined), false)
   assert.equal(await codeMatches('open sesame', expected.slice(0, 10)), false) // malformed hash
 })
-
-test('cleanName trims and rejects blank or oversized names', () => {
-  assert.equal(cleanName('  Ada '), 'Ada')
-  assert.equal(cleanName('   '), null)
-  assert.equal(cleanName(null), null)
-  assert.equal(cleanName('x'.repeat(61)), null)
-})
-
 test('diagnostics describe shape without leaking the code or hash', async () => {
   const hash = await hashCode('Sup3r-Secret-Code')
   const badSecret = `"${hash}"\n` // the kind of mistake a shell can make: quotes and a newline

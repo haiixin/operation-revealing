@@ -67,11 +67,11 @@
 
 - [x] Deploy website (operation-revealing.vercel.app; redeploy `develop` to ship the latest changes)
 - [x] Generate unique checkpoint URLs (`npm run generate-tokens`)
-- [ ] Program NTAG213 stickers
+- [x] Program NTAG213 stickers
 - [x] Generate equivalent QR codes (`npm run generate-qr` writes SVGs to git-ignored `qr-codes/`)
 - [ ] Test mobile Safari
 - [ ] Test Android Chrome
-- [ ] Test NFC scanning
+- [x] Test NFC scanning
 - [ ] Test motion detection
 - [ ] Test all checkpoint locations
 - [ ] Verify final reveal behavior

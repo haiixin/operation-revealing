@@ -26,9 +26,9 @@ export function AuthProvider({ children }) {
     configured: Boolean(supabase),
     // The edge function checks the access code server-side and returns a one-time token; verifyOtp turns it
     // into a real session. Throws an Error with a player-friendly message.
-    async redeem(code, name) {
+    async redeem(code) {
       if (!supabase) throw new Error('The case file server is not configured.')
-      const { data, error } = await supabase.functions.invoke('redeem-code', { body: { code, name } })
+      const { data, error } = await supabase.functions.invoke('redeem-code', { body: { code } })
       if (error) {
         throw new Error(error.context?.status === 401 ? "That access code isn't in my files." : GENERIC_ERROR)
       }

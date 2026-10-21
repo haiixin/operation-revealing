@@ -45,6 +45,7 @@ export function GameProvider({ children }) {
     state,
     loading: Boolean(userId) && loadedFor !== userId,
     refresh,
+    setName: (name) => call('set_my_name', { p_name: name }),
     scan: (token) => call('scan_checkpoint', { p_token: token }),
     complete: (order, answer) => call('complete_checkpoint', { p_order: order, p_answer: answer }),
     // Deals a new CAPTCHA puzzle: { ok, images } or { ok: false, reason }. Needs no progress refresh.
