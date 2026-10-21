@@ -11,10 +11,10 @@ import { CHECKPOINTS, FINAL_DESTINATION } from '../config/checkpoints.js'
 
 // Playable mini-games by checkpoint id. Others still show a placeholder until their milestone.
 const CHALLENGES = {
-  1: { Game: DecoderDetective, intro: 'Tag verified. Somebody encrypted this message. Crack it with the key.' },
-  2: { Game: Captcha, intro: 'Tag verified. Before I let you in, prove you are a real person. Pick out the photos of you.' }, // checks its own answer via useGame
-  3: { Game: ShakeChallenge, intro: 'Tag verified. The bronze horse is feeling twitchy. Shake things up, literally.' },
-  4: { Game: GuessList, intro: 'Tag verified. Time to put your money where your mouth is. Who is your Big? Place your bets.' }, // saves via useGame
+  1: { Game: DecoderDetective, intro: 'Tag verified. Somebody encrypted this message. Luckily, we have a key to help us decode the message.' },
+  2: { Game: Captcha, intro: 'Tag verified. Are you a human? Are you my little? You must complete this Captcha to proceed.' }, // checks its own answer via useGame
+  3: { Game: ShakeChallenge, intro: 'Tag verified. Remember to always shake 17 times! Yes, that is the task for this checkpoint.' },
+  4: { Game: GuessList, intro: 'Tag verified. Do you even have any idea who your big is? It is time to place your bets. Enter your guess here below.' }, // saves via useGame
 }
 
 export default function Checkpoint() {

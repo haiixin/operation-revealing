@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Check } from '@phosphor-icons/react'
 import Challenge from './Challenge.jsx'
 import { Button } from './ui.jsx'
 import { captchaSrc } from '../config/checkpoints.js'
@@ -15,7 +16,7 @@ const FALLBACK = 'Something went wrong. Try again in a moment.'
 // Checkpoint 2: pick every photo of yourself in a 3×3 grid. The server chooses the photos and checks the answer;
 // on success the parent screen changes (via useGame), so only failures are shown here.
 export default function Captcha() {
-  const { captchaPuzzle, submitCaptcha } = useGame()
+  const { state, captchaPuzzle, submitCaptcha } = useGame()
   const [images, setImages] = useState(null)
   const [selected, setSelected] = useState(new Set())
   const [error, setError] = useState('')
@@ -59,9 +60,14 @@ export default function Captcha() {
 
   return (
     <Challenge title="Are You Human?" feedback={error}>
-      <p className="leading-relaxed">Select every photo of yourself.</p>
+      {/* reCAPTCHA-style prompt banner above the grid */}
+      <div className="rounded-md bg-ink-700 px-5 py-5 text-white">
+        <p>Select all squares with</p>
+        <p className="text-3xl font-bold leading-tight">{state.name ?? 'you'}</p>
+      </div>
       {images && (
-        <ul className="grid grid-cols-3 gap-2">
+        // Like the standard captcha: tight grid, a picked photo shrinks and gets a check in its corner.
+        <ul className="grid grid-cols-3 gap-1">
           {images.map((id) => {
             const on = selected.has(id)
             return (
@@ -71,18 +77,26 @@ export default function Captcha() {
                   aria-pressed={on}
                   aria-label={`Photo ${images.indexOf(id) + 1}`}
                   onClick={() => toggle(id)}
-                  className={`block aspect-square w-full overflow-hidden rounded-md border-4 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bone ${
-                    on ? 'border-blood' : 'border-transparent'
-                  }`}
+                  className="relative block aspect-square w-full overflow-hidden bg-ink-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bone"
                 >
-                  <img src={captchaSrc(id)} alt="" className="h-full w-full object-cover" draggable="false" />
+                  <img
+                    src={captchaSrc(id)}
+                    alt=""
+                    className={`h-full w-full object-cover transition-transform ${on ? 'scale-75' : ''}`}
+                    draggable="false"
+                  />
+                  {on && (
+                    <span className="absolute left-1 top-1 grid size-6 place-items-center rounded-full bg-blood text-white">
+                      <Check size={16} weight="bold" aria-hidden="true" />
+                    </span>
+                  )}
                 </button>
               </li>
             )
           })}
         </ul>
       )}
-      <Button onClick={submit} disabled={busy || !images || selected.size === 0}>Verify I'm human</Button>
+      <Button onClick={submit} disabled={busy || !images || selected.size === 0}>Submit evidence</Button>
     </Challenge>
   )
 }

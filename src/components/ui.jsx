@@ -99,10 +99,14 @@ export function Button({ to, variant = 'primary', className = '', ...props }) {
   return to ? <Link to={to} className={cls} {...props} /> : <button className={cls} {...props} />
 }
 
-// Button that stays invisible (but keeps its space) until its turn in the sequence.
+// Next-step button: invisible (but keeps its space) until its turn, then pinned to the bottom of the screen.
 export function DelayedButton({ i = 2, ...props }) {
   const ready = useStaticSlot(i)
-  return <Button {...props} className={ready ? 'rise' : 'invisible'} tabIndex={ready ? 0 : -1} aria-hidden={!ready} />
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-md px-4 pb-4">
+      <Button {...props} className={ready ? 'rise' : 'invisible'} tabIndex={ready ? 0 : -1} aria-hidden={!ready} />
+    </div>
+  )
 }
 
 // Same for arbitrary content (forms, button groups). `invisible` also removes it from tab order until ready.
@@ -116,7 +120,7 @@ export function Screen({ title, children, className = '' }) {
   const [current, setCurrent] = useState(1)
   const finish = useCallback((i) => setTimeout(() => setCurrent((c) => Math.max(c, i + 1)), PAUSE_MS), [])
   return (
-    <main className={`mx-auto flex min-h-dvh w-full max-w-md flex-col gap-6 px-4 pb-10 pt-8 ${className}`}>
+    <main className={`mx-auto flex min-h-dvh w-full max-w-md flex-col gap-6 px-4 pb-28 pt-8 ${className}`}>
       {title && <h1 className="rise text-3xl font-bold leading-tight tracking-tight">{title}</h1>}
       <SequenceContext.Provider value={{ current, finish }}>{children}</SequenceContext.Provider>
     </main>

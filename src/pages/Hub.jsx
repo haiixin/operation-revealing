@@ -99,9 +99,6 @@ export default function Hub() {
                   </p>
                 )}
                 {status === 'in_progress' && <Button to={`/checkpoint/${c.id}`} className="mt-4">Resume challenge</Button>}
-                {status === 'completed' && (
-                  <Link to={`/checkpoint/${c.id}`} className="mt-3 inline-flex min-h-11 items-center text-fog underline">Revisit</Link>
-                )}
               </div>
             </li>
           )
