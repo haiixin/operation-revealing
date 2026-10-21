@@ -29,6 +29,11 @@ body::after {
 
 /* Entrance: communicates "new content arrived". Stagger with style={{ '--i': n }}. */
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+/* Scan screen: a sweep line while reading the tag, then the check mark pops in. */
+@keyframes scan-sweep { from { transform: translateY(0); } to { transform: translateY(9rem); } }
+@keyframes check-pop { from { opacity: 0; transform: scale(0.5); } }
 @media (prefers-reduced-motion: no-preference) {
+  .scan-line { animation: scan-sweep 1s ease-in-out infinite alternate; }
+  .scan-check { animation: check-pop 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
   .rise { animation: rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards; animation-delay: calc(var(--i, 0) * 80ms); }
 }

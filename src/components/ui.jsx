@@ -93,7 +93,7 @@ export function Mascot({ children, i = 1 }) {
 
 // Large touch target (56px). Renders a Link when `to` is given.
 export function Button({ to, variant = 'primary', className = '', ...props }) {
-  const cls = `inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-md px-5 font-semibold transition active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bone ${
+  const cls = `inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-md px-5 font-semibold transition-colors active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bone ${
     variant === 'primary' ? 'bg-blood text-white active:bg-[#a82c26]' : 'border border-ink-700 text-bone active:bg-ink-800'
   } ${className}`
   return to ? <Link to={to} className={cls} {...props} /> : <button className={cls} {...props} />
@@ -103,7 +103,7 @@ export function Button({ to, variant = 'primary', className = '', ...props }) {
 export function DelayedButton({ i = 2, ...props }) {
   const ready = useStaticSlot(i)
   return (
-    <div className="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-md px-4 pb-4">
+    <div className="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-md px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
       <Button {...props} className={ready ? 'rise' : 'invisible'} tabIndex={ready ? 0 : -1} aria-hidden={!ready} />
     </div>
   )
