@@ -32,7 +32,7 @@
 - [x] Configure environment variables
 - [x] Create database migrations
 - [x] Implement player authentication
-- [ ] Implement administrator authentication
+- [x] Implement administrator authentication
 - [x] Create Row Level Security policies
 - [x] Implement secure checkpoint-token validation
 - [x] Implement server-side progression
@@ -69,12 +69,12 @@
 - [x] Generate unique checkpoint URLs (`npm run generate-tokens`)
 - [x] Program NTAG213 stickers
 - [x] Generate equivalent QR codes (`npm run generate-qr` writes SVGs to git-ignored `qr-codes/`)
-- [ ] Test mobile Safari
-- [ ] Test Android Chrome
+- [x] Test mobile Safari
+- [x] Test Android Chrome
 - [x] Test NFC scanning
-- [ ] Test motion detection
-- [ ] Test all checkpoint locations
-- [ ] Verify final reveal behavior
+- [x] Test motion detection
+- [x] Test all checkpoint locations
+- [x] Verify final reveal behavior
 
 **Acceptance criteria:** The scavenger hunt can be completed using actual tags around campus.
 
