@@ -34,7 +34,7 @@ export default function AdminLogin() {
         <input id="admin-password" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={input} />
         <Button type="submit" className="mt-3" disabled={phase === 'sending'}>Sign in</Button>
       </form>
-      <p role="status" className="min-h-6 leading-relaxed">
+      <p role="alert" className="min-h-6 leading-relaxed">
         {phase === 'error' && 'Could not sign in. Check the email and password and try again.'}
         {phase === 'error' && detail && <span className="block font-mono text-sm text-fog">{detail}</span>}
       </p>

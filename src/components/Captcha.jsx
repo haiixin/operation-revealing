@@ -63,7 +63,7 @@ export default function Captcha() {
       {/* reCAPTCHA-style prompt banner above the grid */}
       <div className="rounded-md bg-ink-700 px-5 py-5 text-white">
         <p>Select all squares with</p>
-        <p className="text-3xl font-bold leading-tight">{state.name ?? 'you'}</p>
+        <p className="text-3xl font-bold leading-tight">Ethan Legaspi</p>
       </div>
       {images && (
         // Like the standard captcha: tight grid, a picked photo shrinks and gets a check in its corner.

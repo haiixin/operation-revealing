@@ -55,8 +55,6 @@ export default function GuessList() {
 
   return (
     <Challenge title="Place Your Bets" feedback={error}>
-      <p className="leading-relaxed">Who do you think your Big is? Add names and rank them, best guess first.</p>
-
       <form onSubmit={add} className="flex gap-2">
         <label htmlFor="guess" className="sr-only">Name</label>
         <input
@@ -94,7 +92,7 @@ export default function GuessList() {
         </ol>
       )}
 
-      <Button onClick={submit} disabled={busy || names.length === 0}>Lock in my bets</Button>
+      {names.length > 0 && <Button onClick={submit} disabled={busy}>Lock in my bets</Button>}
     </Challenge>
   )
 }

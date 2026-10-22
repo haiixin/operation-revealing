@@ -11,10 +11,10 @@ import { CHECKPOINTS, FINAL_DESTINATION } from '../config/checkpoints.js'
 
 // Playable mini-games by checkpoint id. Others still show a placeholder until their milestone.
 const CHALLENGES = {
-  1: { Game: DecoderDetective, intro: 'Tag verified. Somebody encrypted this message. Luckily, we have a key to help us decode the message.' },
-  2: { Game: Captcha, intro: 'Tag verified. Are you a human? Are you my little? You must complete this Captcha to proceed.' }, // checks its own answer via useGame
-  3: { Game: ShakeChallenge, intro: 'Tag verified. Remember to always shake 17 times! Yes, that is the task for this checkpoint.' },
-  4: { Game: GuessList, intro: 'Tag verified. Do you even have any idea who your big is? It is time to place your bets. Enter your guess here below.' }, // saves via useGame
+  1: { Game: DecoderDetective, intro: 'Somebody encrypted this message. Lucky for us, we have a key to help us decode the message.' },
+  2: { Game: Captcha, intro: 'Are you a human? Are you my little? You must complete this Captcha to proceed.' }, // checks its own answer via useGame
+  3: { Game: ShakeChallenge, intro: 'Remember to always shake 17 times! Yes, that is the task for this checkpoint.' },
+  4: { Game: GuessList, intro: 'Do you even have any idea who your big is? It is time to place your bets! Hope you like gambling. Enter your guesses here below.' }, // saves via useGame
 }
 
 export default function Checkpoint() {
@@ -52,7 +52,7 @@ export default function Checkpoint() {
   const challenge = CHALLENGES[id]
   return (
     <Screen key="active" title={cp.name}>
-      <Mascot i={1}>{challenge?.intro ?? 'Tag verified. Your challenge for this stop is being prepared.'}</Mascot>
+      <Mascot i={1}>{challenge?.intro ?? 'Your challenge for this stop is being prepared.'}</Mascot>
       {challenge && <Delayed i={2}><challenge.Game onSubmit={(answer) => complete(id, answer)} /></Delayed>}
       {/* Other checkpoints get their real mini-game in a later milestone. */}
       {!challenge && import.meta.env.DEV && <Button variant="ghost" onClick={() => complete(id, 'dev-skip')}>DEV: submit "dev-skip"</Button>}
