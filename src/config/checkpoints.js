@@ -21,7 +21,7 @@ export const CHECKPOINTS = [
   {
     id: 4,
     name: 'Cal Poly Sign',
-    riddle: "It’s been all fun and games, litto, but it’s time to lock back in! Where students gather with hopes of productivity, only to find themselves racing against deadlines. Surrounded by books and glowing screens, caffeine fuels the endless battle against procrastination. With a familiar café named after a certain university president nearby, the lights stay on around the clock, welcoming both the dedicated and the easily distracted.",
+    riddle: "Onto the next stop! Between a place to gather and a place to eat, school pride stands larger than life. A familiar name towers over those who wear it, and though it says nothing new, almost everyone stops to capture a moment beside it.",
     clue: null, // Checkpoint 4 reveals no clue; it collects guesses.
   },
 ]
@@ -42,6 +42,6 @@ export const captchaSrc = (id) => `${import.meta.env.VITE_SUPABASE_URL}/storage/
 // Checkpoint 1 challenge: glyph i stands for the i-th letter of the alphabet. Only the ENCODED message ships in the
 // bundle; the answer is checked in the database (challenge_answers). Regenerate both with `npm run set-decoder`.
 export const DECODER = {
-  glyphs: 'ΔΘΛΞΠΣΦΨΩБГДЖЗЛПФЦЧШЭЮЯЂЋЏ',
-  encoded: 'ЋЛЭЦ ΘΩΦ ΩЧ ΩЗ ΛΠЗΦ',
+  glyphs: 'ΔΘΛΞΣΨΩБЖЦШЮЯЂ¶§†∂∫≈¿∃∀¥♪◊',
+  encoded: '♪¶¿∂ ΘЖΩ Ж∫ ЖЂ ΛΣЂΩ',
 }
